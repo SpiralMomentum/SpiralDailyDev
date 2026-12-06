@@ -80,6 +80,12 @@ class LintTest(unittest.TestCase):
     def test_numbers_in(self):
         self.assertEqual(numbers_in("카드 한 장에 [[2개]], 하나만"), {1, 2})
 
+    def test_numbers_in_native_word_boundary(self):
+        self.assertEqual(numbers_in("열심히 둘러봐요"), frozenset())
+        self.assertEqual(numbers_in("하나만 고르면 돼요"), {1})
+        self.assertEqual(numbers_in("둘뿐이에요"), {2})
+        self.assertEqual(numbers_in("열 개"), {10})
+
 
 if __name__ == "__main__":
     unittest.main()
