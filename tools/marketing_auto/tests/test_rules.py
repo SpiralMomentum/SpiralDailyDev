@@ -1,0 +1,97 @@
+from __future__ import annotations
+
+import copy
+import json
+import subprocess
+import unittest
+
+import marketing_auto.bridge as bridge
+from PIL import Image
+
+from marketing_auto.autofix.crop import suggest_for
+from marketing_auto.autofix.rules import Escalate, Fix, candidates, same_shot_names
+
+APP = "apps/daily_memo.yaml"
+
+
+class RulesTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import yaml
+        cls.prof = yaml.safe_load((bridge.MARKETING_DIR / APP).read_text(encoding="utf-8"))
+        cls.screens = cls.prof["screens"]
+        cls.shots = bridge.shots_of(bridge.load_app(bridge.MARKETING_DIR / APP)) \
+            if False else sorted((bridge.MARKETING_DIR / cls.prof["shots_dir"]).glob("*.png"))
+
+    def _eb(self, name):
+        return {"extra1": 0.3}.get(name, 0.5)
+
+    def test_suggest_matches_cli(self):
+        for name in ("list_top", "form"):
+            out = subprocess.run(["python3", "-m", "template", "suggest-crop", "--app", APP, "--screen", name],
+                                 cwd=bridge.MARKETING_DIR, capture_output=True, text=True, check=True).stdout
+            want = json.loads(out)["suggested"]
+            e = self.screens[name]
+            got = suggest_for(Image.open(self.shots[e["shot"]]), e.get("crop"))
+            self.assertEqual(list(got), want, name)
+
+    def test_r2_order(self):
+        c = candidates("empty_band", 1, {"screen": "form"}, self.screens, self.shots, self._eb, warning="w")
+        self.assertIsInstance(c[-1], Escalate)
+        self.assertEqual(c[-1].warning, "w")
+        fixes = [x for x in c if isinstance(x, Fix)]
+        steps = [f.step for f in fixes]
+        self.assertEqual(steps, sorted(steps))
+        step2 = [f for f in fixes if f.step == 2]
+        names = [f.slide_patch["screen"] for f in step2]
+        self.assertEqual(names, sorted(same_shot_names(self.screens, "form"), key=self._eb))
+        self.assertEqual(names[0], "extra1")
+        for f in fixes:
+            if f.step == 1:
+                self.assertIn("form__r2", f.profile_add)
+                self.assertEqual(f.slide_patch, {"screen": "form__r2"})
+
+    def test_r2_list_keeps_others(self):
+        c = candidates("empty_band", 0, {"screen": ["list", "form"]}, self.screens, self.shots, self._eb)
+        f2 = [x for x in c if isinstance(x, Fix) and x.step == 2][0]
+        self.assertEqual(f2.slide_patch["screen"][0], "list")
+        self.assertEqual(len(f2.slide_patch["screen"]), 2)
+
+    def test_r3_taller_first(self):
+        c = candidates("visible_height", 0, {"screen": "list_top"}, self.screens, self.shots, self._eb)
+        self.assertEqual(c[0].step, 1)
+        self.assertEqual(c[0].slide_patch, {"screen": "extra3"})
+        s2 = [x for x in c if isinstance(x, Fix) and x.step == 2]
+        self.assertTrue(s2)
+        self.assertEqual(len({tuple(f.profile_add["list_top__r3"]["crop"]) for f in s2}) > 0, True)
+        self.assertIsInstance(c[-1], Escalate)
+
+    def test_r3_full_height_has_no_step2(self):
+        c = candidates("visible_height", 0, {"screen": "list"}, self.screens, self.shots, self._eb)
+        self.assertFalse([x for x in c if isinstance(x, Fix) and x.step == 2])
+
+    def test_r4_multi_to_one(self):
+        c = candidates("scale", 0, {"screen": ["form_full", "saved"]}, self.screens, self.shots, self._eb)
+        self.assertEqual(c[0].slide_patch, {"screen": "form_full"})
+        self.assertIsInstance(c[-1], Escalate)
+
+    def test_r5_escalates(self):
+        c = candidates("visible_width", 0, {"screen": "form"}, self.screens, self.shots, self._eb, warning="x")
+        self.assertEqual(len(c), 1)
+        self.assertIsInstance(c[0], Escalate)
+        self.assertIn("R5", c[0].reason)
+
+    def test_r6_regen(self):
+        c = candidates("caption_overflow", 0, {"screen": "form"}, self.screens, self.shots, self._eb)
+        self.assertEqual(c[0].slide_patch, {"__regen__": True})
+
+    def test_rules_are_pure(self):
+        slide = {"screen": ["list", "form"]}
+        before = copy.deepcopy((slide, self.screens))
+        for k in ("empty_band", "visible_height", "scale", "caption_overflow", "contrast"):
+            candidates(k, 0, slide, self.screens, self.shots, self._eb)
+        self.assertEqual((slide, self.screens), before)
+
+
+if __name__ == "__main__":
+    unittest.main()
