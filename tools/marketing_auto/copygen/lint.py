@@ -8,7 +8,8 @@ SLIDE_COUNT = 4
 MAX_HEADLINE_LINES = 2
 MAX_LINE_CHARS = 18
 MAX_EMPHASIS = 1
-MAX_SCREENS = 2
+MAX_SIDE_BY_SIDE = 2
+MAX_SCREENS_TOTAL = 3
 
 BANNED = (
     "최고", "1위", "가장", "최초", "유일", "완벽", "혁신", "압도",
@@ -86,8 +87,10 @@ def _lint_slide(i: int, slide: Mapping, screens: Mapping[str, Mapping],
     for name in shown + extra:
         if name not in screens:
             errs.append(f"slide[{i}].screen: 화면 '{name}' 없음")
-    if len(shown) + len(extra) > MAX_SCREENS:
-        errs.append(f"slide[{i}].screen: 화면 합계 {len(shown) + len(extra)} > {MAX_SCREENS}")
+    if len(shown) > MAX_SIDE_BY_SIDE:
+        errs.append(f"slide[{i}].screen: 화면 나란히 {len(shown)} > {MAX_SIDE_BY_SIDE}")
+    if len(shown) + len(extra) > MAX_SCREENS_TOTAL:
+        errs.append(f"slide[{i}].screen: 화면 합계 {len(shown) + len(extra)} > {MAX_SCREENS_TOTAL}")
 
     nums = numbers_in(joined.replace(_APP_NAME, app_name))
     for n in sorted(nums - facts):

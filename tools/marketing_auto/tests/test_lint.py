@@ -59,6 +59,12 @@ class LintTest(unittest.TestCase):
     def test_three_side_by_side(self):
         self.has(with_(0, screen=["a", "b"], **{"with": ["c", "d"]}), "합계")
 
+    def test_two_plus_one_ok(self):
+        self.assertFalse(any("합계" in e for e in lint(with_(0, screen=["a", "b"], **{"with": ["c"]}))))
+
+    def test_three_side_by_side_list(self):
+        self.has(with_(0, screen=["a", "b", "c"]), "나란히")
+
     def test_banned_word(self):
         self.has(with_(0, headline="가장 쉬운 메모"), "금지어")
 
