@@ -1,0 +1,85 @@
+"""카피 lint 테스트."""
+from __future__ import annotations
+
+import unittest
+
+import marketing_auto.bridge  # noqa: F401
+from marketing_auto.copygen.lint import lint_slides, numbers_in
+
+SCREENS = {"a": {}, "b": {}, "c": {}, "d": {}}
+
+
+def ok_slides():
+    return [
+        {"headline": "메모는\n[[짧게]]", "body": "바로 적어요", "screen": "a"},
+        {"headline": "그게 전부예요", "body": "미, 메모", "screen": "b"},
+        {"headline": "{{app.name}}", "body": "", "screen": ["a", "b"]},
+        {"headline": "오늘 메모", "body": "칸은 두 개예요", "screen": "c", "with": ["d"]},
+    ]
+
+
+def lint(slides, facts=frozenset({2})):
+    return lint_slides(slides, screens=SCREENS, facts_numbers=facts,
+                       app_name="데일리", register="honorific")
+
+
+def with_(idx, **kw):
+    s = ok_slides()
+    s[idx] = {**s[idx], **kw}
+    return s
+
+
+class LintTest(unittest.TestCase):
+    def has(self, slides, kw, facts=frozenset({2})):
+        self.assertTrue(any(kw in e for e in lint(slides, facts)), lint(slides, facts))
+
+    def test_ok(self):
+        self.assertEqual(lint(ok_slides()), [])
+
+    def test_slide_count(self):
+        self.has(ok_slides()[:3], "장 수")
+
+    def test_three_headline_lines(self):
+        self.has(with_(0, headline="a\nb\nc"), "줄 수")
+
+    def test_line_19_chars(self):
+        self.has(with_(0, headline="가" * 19), "19자 > 18자")
+        self.assertEqual(lint(with_(0, headline="[[가]]" + "가" * 17)), [])
+
+    def test_app_name_expanded_for_length(self):
+        self.has(with_(0, body="{{app.name}}" + "가" * 16), "19자 > 18자")
+
+    def test_two_emphasis(self):
+        self.has(with_(0, headline="[[a]] [[b]]"), "강조")
+        self.has(with_(0, headline="[[a"), "강조")
+
+    def test_unknown_screen(self):
+        self.has(with_(0, screen="nope"), "화면")
+
+    def test_three_side_by_side(self):
+        self.has(with_(0, screen=["a", "b"], **{"with": ["c", "d"]}), "합계")
+
+    def test_banned_word(self):
+        self.has(with_(0, headline="가장 쉬운 메모"), "금지어")
+
+    def test_hapsyo_ending(self):
+        self.has(with_(0, body="바로 시작합니다"), "말투")
+        self.has(with_(0, body="시작할까요 [[좋니까]]"), "말투")
+        self.assertEqual(lint(with_(0, body="그게 전부예요\n미, 메모")), [])
+
+    def test_missing_key(self):
+        s = ok_slides()
+        del s[0]["screen"]
+        self.has(s, "screen")
+
+    def test_number_not_in_facts(self):
+        self.has(with_(0, body="버튼은 3개예요"), "숫자")
+        self.assertEqual(lint(with_(0, body="칸은 두 개예요")), [])
+        self.has(with_(0, body="한 마리"), "숫자")
+
+    def test_numbers_in(self):
+        self.assertEqual(numbers_in("카드 한 장에 [[2개]], 하나만"), {1, 2})
+
+
+if __name__ == "__main__":
+    unittest.main()
