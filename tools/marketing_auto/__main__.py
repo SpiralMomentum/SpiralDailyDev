@@ -24,7 +24,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    print(json.dumps({"ok": False, "error": "not implemented", "cmd": args.cmd}, ensure_ascii=False))
+    print(json.dumps({"ok": False, "error": "not implemented"}, ensure_ascii=False))
     return 2
 
 
