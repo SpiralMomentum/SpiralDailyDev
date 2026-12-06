@@ -73,6 +73,16 @@ class LintTest(unittest.TestCase):
         self.has(with_(0, body="시작할까요 [[좋니까]]"), "말투")
         self.assertEqual(lint(with_(0, body="그게 전부예요\n미, 메모")), [])
 
+    def test_honorific_declarative_endings(self):
+        for body in ("직접 만들었다", "앱이 기억한다", "좋냐"):
+            with self.subTest(body=body):
+                self.has(with_(0, body=body), "말투")
+
+    def test_honorific_no_false_positive(self):
+        for body in ("아침마다", "바다"):
+            with self.subTest(body=body):
+                self.assertFalse(any("말투" in e for e in lint(with_(0, body=body))))
+
     def test_missing_key(self):
         s = ok_slides()
         del s[0]["screen"]

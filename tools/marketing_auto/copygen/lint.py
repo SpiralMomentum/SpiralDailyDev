@@ -16,7 +16,7 @@ BANNED = (
     "더 빠른", "더 쉬운", "더 편한", "사용자들", "후기", "리뷰",
     "만족도", "별점", "다운로드",
 )
-_HONORIFIC_BAD_ENDINGS = ("다", "니까", "냐")
+_HONORIFIC_BAD_RE = re.compile(r"(니다|니까|냐|[었았했였겠]다|[는한된]다|있다|없다|이다|같다|싶다)$")
 _APP_NAME = "{{app.name}}"
 
 _NATIVE = {"하나": 1, "둘": 2, "셋": 3, "넷": 4, "다섯": 5, "여섯": 6,
@@ -69,7 +69,7 @@ def _lint_slide(i: int, slide: Mapping, screens: Mapping[str, Mapping],
                 errs.append(f"slide[{i}].{field}: 한 줄 {n}자 > {MAX_LINE_CHARS}자")
             if register == "honorific":
                 core = _STRIP_RE.sub("", _visible(line, app_name))
-                if core and core.endswith(_HONORIFIC_BAD_ENDINGS):
+                if core and _HONORIFIC_BAD_RE.search(core):
                     errs.append(f"slide[{i}].{field}: 말투 위반 '{line}'")
 
     joined = head + "\n" + body

@@ -19,10 +19,6 @@ KNOWN_EXISTING_VIOLATIONS: dict[tuple[str, str], dict[str, str]] = {
         "slide[1].body: 한 줄 19자 > 18자":
             "'입력 칸은 두 개, 버튼은 하나예요' 가 19자 (기존 문장 길이 초과)",
     },
-    ("luck_insight", "mutter"): {
-        "slide[0].headline: 말투 위반 '아침마다'":
-            "부사 '아침마다' 의 '다' 를 해라체 어미로 오인 (lint 말투 규칙 오탐 의심)",
-    },
 }
 
 
