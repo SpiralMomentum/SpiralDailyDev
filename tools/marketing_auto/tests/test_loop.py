@@ -115,6 +115,41 @@ class LoopTest(unittest.TestCase):
         self.assertEqual([(e.rule, e.slide, e.reason) for e in res.escalations], [("R3", VH_SLIDE, "fake")])
         self.assertTrue(res.escalations[0].warning.startswith("화면 노출 높이"))
 
+    def test_adoptable_rejects_count_increase_on_other_slide(self):
+        before = [{"warnings": ["화면 노출 높이 1"]}, {"warnings": ["화면 배율 1"]}]
+        ok = [{"warnings": []}, {"warnings": ["화면 배율 1"]}]
+        worse = [{"warnings": []}, {"warnings": ["화면 배율 1", "화면 배율 2"]}]  # 종류는 같고 개수만 늘어남
+        self.assertTrue(loop.adoptable(before, ok, 0))
+        self.assertFalse(loop.adoptable(before, worse, 0))
+
+    def test_no_adopt_when_other_slide_count_grows(self):
+        # 실제 측정은 장마다 kind 가 한 번씩만 나와 '같은 kind 개수 증가' 를 만들 수 없어
+        # 측정과 프리셋도 가짜로 바꾼다. 장 0 수정이 장 1 경고를 같은 kind 로 하나 더 만든다.
+        def fake_preset(key, slides, profile):
+            return {"slides": list(slides)}
+
+        def fake_measure(preset, shots):
+            fixed = preset["slides"][0].get("tag")
+            one = {"metrics": {}, "warnings": [] if fixed else ["화면 노출 높이 1"]}
+            two = {"metrics": {}, "warnings": ["화면 배율 1", *(["화면 배율 2"] if fixed == "bad" else [])]}
+            return [one, two]
+
+        def fake_cands(tag):
+            def fake(kind_, i, slide, screens, shots, empty_band, *, warning=""):
+                return iter([Fix("R3", 1, i, {}, {"tag": tag}), Escalate("R3", i, warning, "fake")])
+            return fake
+
+        slides = [{"screen": "form"}, {"screen": "list"}]
+        with mock.patch.object(loop, "build_preset", fake_preset), \
+                mock.patch.object(loop, "measure_all", fake_measure):
+            with mock.patch.object(loop, "candidates", fake_cands("good")):
+                ok = fix_combo(VH, slides, APP, SHOTS, max_rounds=1)
+            with mock.patch.object(loop, "candidates", fake_cands("bad")):
+                bad = fix_combo(VH, slides, APP, SHOTS, max_rounds=1)
+        self.assertEqual([f["patch"] for f in ok.fixes], [{"tag": "good"}])
+        self.assertEqual(bad.fixes, ())
+        self.assertEqual([e.reason for e in bad.escalations], ["fake"])
+
     def test_regen_stops_loop(self):
         def fake(kind_, i, slide, screens, shots, empty_band, *, warning=""):
             return [Fix("R6", 1, i, {}, {"__regen__": True}), Escalate("R6", i, warning, "x")]

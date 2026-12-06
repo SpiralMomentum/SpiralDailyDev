@@ -85,9 +85,12 @@ def _kinds(rows: Sequence[Mapping]) -> list[set[str]]:
 
 
 def adoptable(before: Sequence[Mapping], after: Sequence[Mapping], i: int) -> bool:
-    """채택 조건: 장 i 의 경고 수가 줄고, 모든 장에서 경고 종류가 이전의 부분집합."""
-    fewer = len(after[i]["warnings"]) < len(before[i]["warnings"])
-    return fewer and all(a <= b for a, b in zip(_kinds(after), _kinds(before)))
+    """채택 조건: 장 i 의 경고 수가 줄고, 다른 장의 경고 수는 늘지 않으며,
+    모든 장에서 경고 종류가 이전의 부분집합."""
+    counts = [(len(b["warnings"]), len(a["warnings"])) for b, a in zip(before, after)]
+    fewer = counts[i][1] < counts[i][0]
+    no_more = all(na <= nb for j, (nb, na) in enumerate(counts) if j != i)
+    return fewer and no_more and all(a <= b for a, b in zip(_kinds(after), _kinds(before)))
 
 
 def _next_warning(rows: Sequence[Mapping], skipped: frozenset) -> tuple[int, str] | None:
@@ -97,11 +100,12 @@ def _next_warning(rows: Sequence[Mapping], skipped: frozenset) -> tuple[int, str
 
 def fix_combo(key: ComboKey, slides: Sequence[dict], profile: Mapping, shots: Sequence[Path],
               *, max_rounds: int = 4) -> ComboResult:
-    """한 조합의 경고를 규칙 후보로 고친다. 라운드 = 경고 하나 처리 (그 경고의 후보를 모두 시도)."""
+    """한 조합의 경고를 규칙 후보로 고친다. 라운드 = 경고 하나 처리 (그 경고의 후보를 채택까지 차례로 시도).
+    후보는 지연 생성되므로 채택 뒤의 후보는 계산하지 않는다."""
     def measure(state: _State) -> list[dict]:
         return measure_all(build_preset(key, state.slides, apply_profile(profile, state.profile_add)), shots)
 
-    band_cache: dict[tuple[int, str], float] = {}
+    band_cache: dict[tuple[int, str], float] = {}   # 수정을 채택하면 새로 비운다 (상태가 바뀌므로)
 
     def empty_band_for(state: _State, i: int) -> Callable[[str], float]:
         def empty_band(name: str) -> float:
@@ -144,6 +148,7 @@ def fix_combo(key: ComboKey, slides: Sequence[dict], profile: Mapping, shots: Se
                               "warnings_before": list(rows[i]["warnings"]),
                               "warnings_after": list(trial_rows[i]["warnings"])})
                 state, rows = trial, trial_rows
+                band_cache = {}
                 break
     return ComboResult(
         key=key, slides=state.slides, profile_add=dict(state.profile_add), fixes=tuple(fixes),
