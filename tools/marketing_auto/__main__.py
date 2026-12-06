@@ -22,6 +22,7 @@ import marketing_auto.bridge  # noqa: E402,F401
 from marketing_auto import pipeline  # noqa: E402
 from marketing_auto.bridge import OUT_DIR, WORK_DIR, load_app  # noqa: E402
 from marketing_auto.config import load_config  # noqa: E402
+from marketing_auto.compare import baseline, report as compare_report  # noqa: E402
 from marketing_auto.inputs import existing_voices  # noqa: E402
 from marketing_auto.llm import FixtureProvider, Provider, ProviderUnavailable, make_provider  # noqa: E402
 
@@ -46,7 +47,11 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--only", action="append", metavar="VOICE:STYLE", help="이 1:1 조합만 (여러 번 가능)")
     run.add_argument("--out", type=Path, default=OUT_DIR, help=argparse.SUPPRESS)
     _add_llm_args(sub.add_parser("copy", help="카피만 생성해 stdout"))
-    sub.add_parser("compare")
+    cmp = sub.add_parser("compare", help="기존 구조 대비 전후 비교 리포트")
+    _add_llm_args(cmp)
+    cmp.add_argument("--only", action="append", metavar="VOICE:STYLE", help="이 1:1 조합만 (여러 번 가능)")
+    cmp.add_argument("--reuse-after", action="store_true", help="out/<app>/after/run.json 을 그대로 쓴다")
+    cmp.add_argument("--out", type=Path, default=OUT_DIR, help=argparse.SUPPRESS)
     return p
 
 
@@ -117,13 +122,45 @@ def _prepare_copy(args: argparse.Namespace) -> Callable[[], tuple[dict, int]]:
     return execute
 
 
+def _prepare_compare(args: argparse.Namespace) -> Callable[[], tuple[dict, int]]:
+    """입력 단계. --reuse-after 면 모델을 만들지 않고 after 산출물이 있는지 본다(없으면 입력 오류 2)."""
+    only = parse_only(args.only)
+    after_dir = args.out / args.app / "after"
+    if args.reuse_after:
+        for f in (after_dir / "run.json", args.work / args.app / "copy.yaml"):
+            if not f.is_file():
+                raise FileNotFoundError(f"--reuse-after: 파일이 없음: {f}")
+        provider = None
+    else:
+        provider = make(args)
+    app, facts, _, _ = pipeline.check_inputs(args.app, only)
+
+    def execute() -> tuple[dict, int]:
+        if provider is not None:
+            pipeline.run(args.app, provider, args.out, args.work, only=only, log=_log)
+        _log("전(기존 구조) 렌더")
+        before = baseline.render_before(args.app, args.out, only=only)
+        after = json.loads((after_dir / "run.json").read_text(encoding="utf-8"))
+        report = compare_report.build(before, after, app, facts, before_voices=existing_voices(app),
+                                      after_voices=compare_report.load_after_voices(args.work, args.app))
+        folder = args.out / args.app / "report"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+        html_path = compare_report.write_html(report, args.out / args.app / "before", after_dir,
+                                              folder / "index.html")
+        t = report["totals"]
+        return {"ok": True, "report": str(html_path), "warnings_before": t["warnings_before"],
+                "warnings_after": t["warnings_after"]}, 0
+    return execute
+
+
 def _error(msg: str) -> dict:
     return {"ok": False, "error": msg}
 
 
 def _dispatch(args: argparse.Namespace) -> tuple[dict, int]:
     """입력 단계 오류 -> 2. 실행 단계: 모델 사용 불가 -> 2, 그 밖의 모든 예외 -> 1 (트레이스백은 stderr)."""
-    prepare = {"run": _prepare_run, "copy": _prepare_copy}.get(args.cmd)
+    prepare = {"run": _prepare_run, "copy": _prepare_copy, "compare": _prepare_compare}.get(args.cmd)
     if prepare is None:
         return _error("not implemented"), 2
     try:
