@@ -62,8 +62,23 @@ class RulesTest(unittest.TestCase):
         self.assertEqual(c[0].slide_patch, {"screen": "extra3"})
         s2 = [x for x in c if isinstance(x, Fix) and x.step == 2]
         self.assertTrue(s2)
-        self.assertEqual(len({tuple(f.profile_add["list_top__r3"]["crop"]) for f in s2}) > 0, True)
+        hs = [round(f.profile_add["list_top__r3"]["crop"][3] - f.profile_add["list_top__r3"]["crop"][1], 2)
+              for f in s2[:-1]]
+        self.assertEqual(hs, [round(0.63 + 0.01 * k, 2) for k in range(len(hs))])
+        self.assertEqual(hs[0], 0.63)
+        self.assertEqual(len(s2), 38)  # 0.63 .. 1.00
+        self.assertTrue(all(f.profile_add.keys() == {"list_top__r3"} for f in s2))
+        self.assertEqual(s2[-1].profile_add["list_top__r3"]["crop"][0::2], [0, 1])
         self.assertIsInstance(c[-1], Escalate)
+
+    def test_r3_keeps_x_range(self):
+        screens = {**self.screens, "narrow": {"shot": 0, "crop": [0.1, 0, 0.9, 0.62]}}
+        c = candidates("visible_height", 0, {"screen": "narrow"}, screens, self.shots, self._eb)
+        s2 = [x for x in c if isinstance(x, Fix) and x.step == 2]
+        self.assertEqual(len(s2), 38)
+        for f in s2:
+            cr = f.profile_add["narrow__r3"]["crop"]
+            self.assertEqual((cr[0], cr[2]), (0.1, 0.9))
 
     def test_r3_full_height_has_no_step2(self):
         c = candidates("visible_height", 0, {"screen": "list"}, self.screens, self.shots, self._eb)

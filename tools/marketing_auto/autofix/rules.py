@@ -99,7 +99,8 @@ def _r3(i, slide, screens, shots, warning) -> list:
                 crop = content_bbox_crop(img)
             else:
                 crop = suggest_crop(img, round(h, 2), current_y0=y0)
-            out.append(Fix("R3", 2, i, {new: {"shot": entry["shot"], "crop": list(crop)}}, _screen_patch(slide, new)))
+            kept = [x0, crop[1], x1, crop[3]]  # x 범위는 원래 크롭 유지, y 창만 제안값
+            out.append(Fix("R3", 2, i, {new: {"shot": entry["shot"], "crop": kept}}, _screen_patch(slide, new)))
             k += 1
     out.append(_escalate("R3", i, warning, "R3 노출 높이: 크롭 높이 후보 소진"))
     return out
