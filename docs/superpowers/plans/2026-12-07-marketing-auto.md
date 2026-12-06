@@ -298,7 +298,7 @@ def test_idempotent(self):  # 결과 slides/profile_add 로 다시 fix_combo -> 
 **Interfaces:**
 - Consumes: Task 1~7 전부, `bridge.render_to_files`, `bridge.render_video`, `bridge.Motion`, `bridge.shots_of`, `bridge.MARKETING_DIR`
 - Produces:
-  - `run(app_id: str, provider: Provider, out_dir: Path, work_dir: Path) -> dict` — 반환 = `run.json` 내용: `{app, provider, model, voices: {v: {attempts, ok, errors}}, combos: [{id, files, fixes, escalations, warnings, metrics}], videos: [path], llm_calls, regenerations, fixes_applied, escalated, seconds, ok}`
+  - `run(app_id: str, provider: Provider, out_dir: Path, work_dir: Path) -> dict` — 반환 = `run.json` 내용: `{app, provider, model, voices: {v: {attempts, ok, errors}}, combos: [{id, aspect, files, fixes, escalations, warnings_initial, metrics_initial, warnings, metrics}]` (`*_initial` = 수정 전 `measure_all` 결과, Task 9 비교용)`, videos: [path], llm_calls, regenerations, fixes_applied, escalated, seconds, ok}`
   - 순서: 카피 생성(`existing_voices` 의 이름만, 설명은 `load_voice_defs`) -> `work/<app>/copy.yaml` 기록 -> 조합 = `combos_for(app, 생성 성공한 말투)` + 9:16 = `video_combos` 각각 `fix_combo` -> R6 요청이면 그 말투를 넘친 장 정보(errors 에 `"slide[i] 캡션 영역 초과, 더 짧게"`)와 함께 1회 재생성 후 그 조합만 다시 `fix_combo` -> 1:1 은 `render_to_files(out/<app>/after/)`, 9:16 은 `render_video(out/<app>/after/<id>.mp4)` -> `work/<app>/fixes.jsonl`, `out/<app>/after/run.json`
   - CLI: `python3 tools/marketing_auto run --app <id> [--llm fixture|command|ollama] [--model M] [--fixture FILE]`, `python3 tools/marketing_auto copy --app <id>` (카피만 생성해 stdout). 종료 코드 Global Constraints 대로. `ProviderUnavailable` -> 코드 2, stdout `{"ok": false, "error": "..."}`.
   - `--llm fixture --fixture FILE`: FILE 은 `{voice: [4장]}` yaml. 테스트와 "기존 카피를 그대로 넣었을 때" 비교용.
