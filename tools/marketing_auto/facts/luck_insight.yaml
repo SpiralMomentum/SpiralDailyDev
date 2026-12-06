@@ -1,0 +1,6 @@
+# 근거: tools/marketing/copy/luck_insight.yaml 머리 주석 "물음표 4개 중 하나 선택, 결과는 등수·이름·상위 %·한 줄 문구,
+# 다시하기, 1등 기록 버튼". 결과 화면은 무작위라 특정 결과는 쓰지 않는다.
+- {text: "물음표 4개 중 하나를 선택한다", screen: pick, numbers: [4, 1]}                 # 주석: 물음표 4개 중 하나 선택
+- {text: "결과는 등수, 이름, 상위 몇 %, 한 줄 문구로 나온다", screen: result, numbers: [1]}  # 주석: 결과 구성
+- {text: "다시하기 버튼이 있다", screen: result, numbers: []}                           # 주석: 다시하기
+- {text: "1등 기록을 따로 모아 본다", screen: history, numbers: [1]}                    # 주석: 1등 기록 버튼
