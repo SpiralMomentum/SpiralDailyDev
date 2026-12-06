@@ -102,6 +102,29 @@ class LintTest(unittest.TestCase):
         self.assertEqual(numbers_in("둘뿐이에요"), {2})
         self.assertEqual(numbers_in("열 개"), {10})
 
+    def test_numbers_in_more_particles(self):
+        self.assertEqual(numbers_in("하나로 끝"), {1})
+        self.assertEqual(numbers_in("셋과 넷"), {3, 4})
+        for text, n in (("둘의", 2), ("하나에", 1), ("둘와", 2), ("셋라도", 3),
+                        ("하나부터", 1), ("셋까지", 3)):
+            self.assertEqual(numbers_in(text), {n}, text)
+        self.assertEqual(numbers_in("하나로운"), frozenset())
+
+    def test_garbage_types_return_errors(self):
+        for kw in ({"headline": 3}, {"body": None}, {"body": ["a"]}, {"screen": 5},
+                   {"screen": [1]}, {"screen": {"a": 1}}, {"with": "a"}, {"with": [1]}):
+            self.has(with_(1, **kw), "필드 형식")
+
+    def test_non_dict_slide_returns_error(self):
+        s = ok_slides()
+        s[2] = "문자열"
+        self.has(s, "slide[2]")
+
+    def test_banned_word_after_app_name_expansion(self):
+        errs = lint_slides(ok_slides(), screens=SCREENS, facts_numbers=frozenset({2}),
+                           app_name="최고메모", register="honorific")
+        self.assertTrue(any("금지어 '최고'" in e for e in errs), errs)
+
 
 if __name__ == "__main__":
     unittest.main()

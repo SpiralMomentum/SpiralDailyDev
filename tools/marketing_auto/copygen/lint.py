@@ -26,7 +26,7 @@ _DET = {"한": 1, "두": 2, "세": 3, "네": 4, "다섯": 5, "여섯": 6,
 _DET_RE = re.compile(r"(한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s?(?:개|번|가지|칸|장|마리|명|줄|등)")
 _NATIVE_RE = re.compile(
     r"(?<![가-힣])(하나|둘|셋|넷|다섯|여섯|일곱|여덟|아홉|열)"
-    r"(?=$|[^가-힣]|(?:만|은|는|이|가|를|도|뿐이에요|뿐이요|뿐|씩|째|예요|이에요|이요)(?![가-힣]))")
+    r"(?=$|[^가-힣]|(?:만|은|는|이|가|를|도|로|의|에|와|과|라도|부터|까지|뿐이에요|뿐이요|뿐|씩|째|예요|이에요|이요)(?![가-힣]))")
 _DIGIT_RE = re.compile(r"\d+")
 _STRIP_RE = re.compile(r"[\[\]\s.,!?~…·:;\"'“”‘’()\-]+")
 
@@ -49,12 +49,35 @@ def _as_list(value) -> list[str]:
     return [value] if isinstance(value, str) else list(value)
 
 
+def _format_errors(i: int, slide: Mapping) -> list[str]:
+    """필드 타입 검사. 모델이 낸 엉뚱한 값이 재시도 루프를 죽이지 않게 사유로 돌려준다."""
+    errs: list[str] = []
+    for key in ("headline", "body"):
+        if not isinstance(slide[key], str):
+            errs.append(f"slide[{i}].{key}: 필드 형식 문자열이어야 함")
+    screen = slide["screen"]
+    if not (isinstance(screen, str) or _is_str_list(screen)):
+        errs.append(f"slide[{i}].screen: 필드 형식 문자열 또는 문자열 목록이어야 함")
+    if "with" in slide and slide["with"] is not None and not _is_str_list(slide["with"]):
+        errs.append(f"slide[{i}].with: 필드 형식 문자열 목록이어야 함")
+    return errs
+
+
+def _is_str_list(value) -> bool:
+    return isinstance(value, list) and all(isinstance(v, str) for v in value)
+
+
 def _lint_slide(i: int, slide: Mapping, screens: Mapping[str, Mapping],
                 facts: frozenset[int], app_name: str, register: str) -> list[str]:
+    if not isinstance(slide, Mapping):
+        return [f"slide[{i}]: 필드 형식 객체여야 함"]
     errs: list[str] = []
     for key in ("headline", "body", "screen"):
         if key not in slide:
             errs.append(f"slide[{i}].{key}: 필드 누락")
+    if errs:
+        return errs
+    errs = _format_errors(i, slide)
     if errs:
         return errs
     head, body = slide["headline"], slide["body"]
@@ -78,8 +101,9 @@ def _lint_slide(i: int, slide: Mapping, screens: Mapping[str, Mapping],
     elif joined.count("[[") > MAX_EMPHASIS:
         errs.append(f"slide[{i}]: 강조 {joined.count('[[')}개 > {MAX_EMPHASIS}개")
 
+    expanded = joined.replace(_APP_NAME, app_name)
     for word in BANNED:
-        if word in joined:
+        if word in expanded:
             errs.append(f"slide[{i}]: 금지어 '{word}'")
 
     shown = _as_list(slide["screen"])
@@ -92,7 +116,7 @@ def _lint_slide(i: int, slide: Mapping, screens: Mapping[str, Mapping],
     if len(shown) + len(extra) > MAX_SCREENS_TOTAL:
         errs.append(f"slide[{i}].screen: 화면 합계 {len(shown) + len(extra)} > {MAX_SCREENS_TOTAL}")
 
-    nums = numbers_in(joined.replace(_APP_NAME, app_name))
+    nums = numbers_in(expanded)
     for n in sorted(nums - facts):
         errs.append(f"slide[{i}]: 숫자 {n} 가 사실 목록에 없음")
     return errs
