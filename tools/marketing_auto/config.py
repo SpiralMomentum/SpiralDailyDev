@@ -26,15 +26,22 @@ class Config:
     seed: int
 
 
+def _seed(raw: str) -> int:
+    try:
+        return int(raw)
+    except ValueError:
+        raise ValueError(f"MKT_AUTO_SEED 는 정수여야 한다: {raw!r}") from None
+
+
 def build_config(values: Mapping[str, str]) -> Config:
-    """병합된 키-값 -> Config (순수 함수). 빈 값은 기본값으로 대체."""
+    """병합된 키-값 -> Config (순수 함수). 빈 값은 기본값으로 대체. 시드가 정수가 아니면 ValueError."""
     v = {**DEFAULTS, **values}
     return Config(
         llm=v["MKT_AUTO_LLM"],
         model=v["MKT_AUTO_MODEL"],
         ollama_host=v["MKT_AUTO_OLLAMA_HOST"],
         llm_cmd=v["MKT_AUTO_LLM_CMD"],
-        seed=int(v["MKT_AUTO_SEED"]),
+        seed=_seed(v["MKT_AUTO_SEED"]),
     )
 
 

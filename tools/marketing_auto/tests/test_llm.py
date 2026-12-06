@@ -111,6 +111,24 @@ class OllamaTest(unittest.TestCase):
         self.assertIn("500", str(cm.exception))
         self.assertIn("kaboom", str(cm.exception))
 
+    def test_bad_response_body_is_runtime_error(self):
+        for reply in (b"not json", {"nope": 1}, {"message": None}):
+            self.server.reply = (200, reply)
+            with self.assertRaises(RuntimeError, msg=repr(reply)) as cm:
+                OllamaProvider(self.host, "m", 1).generate([], {})
+            self.assertIn("ollama", str(cm.exception))
+
+    def test_timeout_is_runtime_error(self):
+        from unittest import mock
+        with mock.patch("urllib.request.urlopen", side_effect=TimeoutError("timed out")):
+            with self.assertRaises(RuntimeError) as cm:
+                OllamaProvider(self.host, "m", 1).generate([], {})
+        self.assertIn("시간 초과", str(cm.exception))
+
+    def test_cache_tag(self):
+        self.assertEqual(OllamaProvider("http://h:1/", "m", 7).cache_tag, "m@seed7@http://h:1")
+        self.assertEqual(CommandProvider("claude -p").cache_tag, "claude -p")
+
     def test_unreachable(self):
         self.assertRaises(ProviderUnavailable, OllamaProvider("http://127.0.0.1:9", "m", 42).generate, [], {})
 
@@ -145,6 +163,36 @@ class CacheTest(unittest.TestCase):
             inner = _Counting()
             self.assertEqual(CachedProvider(inner, Path(d)).generate(MSGS, {}), "r1")
             self.assertEqual(inner.calls, 0)
+
+
+class _Tagged(_Counting):
+    def __init__(self, tag):
+        super().__init__()
+        self.cache_tag = tag
+
+
+class CacheRobustTest(unittest.TestCase):
+    def test_corrupt_file_is_miss_and_overwritten(self):
+        with tempfile.TemporaryDirectory() as d:
+            CachedProvider(_Counting(), Path(d)).generate(MSGS, {})
+            (f,) = Path(d).iterdir()
+            for bad in ("{broken", '{"other": 1}', "[]"):
+                f.write_text(bad, encoding="utf-8")
+                inner = _Counting()
+                self.assertEqual(CachedProvider(inner, Path(d)).generate(MSGS, {}), "r1")
+                self.assertEqual(inner.calls, 1, bad)
+                self.assertEqual(json.loads(f.read_text(encoding="utf-8")), {"response": "r1"})
+
+    def test_cache_tag_separates_keys(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(CachedProvider(_Tagged("m@seed1@h"), Path(d)).generate(MSGS, {}), "r1")
+            inner = _Tagged("m@seed2@h")
+            CachedProvider(inner, Path(d)).generate(MSGS, {})
+            self.assertEqual(inner.calls, 1)
+            self.assertEqual(len(list(Path(d).iterdir())), 2)
+
+    def test_without_cache_tag_uses_model(self):
+        self.assertEqual(CachedProvider(_Counting(), Path("/x")).cache_tag, "m")
 
 
 class MakeProviderTest(unittest.TestCase):

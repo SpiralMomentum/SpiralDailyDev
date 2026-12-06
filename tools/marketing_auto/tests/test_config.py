@@ -23,6 +23,12 @@ class ConfigTest(unittest.TestCase):
             self.assertEqual(load_config(env={}, env_file=f).seed, 7)
             self.assertEqual(load_config(env={"MKT_AUTO_LLM": "command"}, env_file=f).llm, "command")
 
+    def test_non_numeric_seed_is_value_error(self):
+        with self.assertRaises(ValueError) as cm:
+            load_config(env={"MKT_AUTO_SEED": "abc"}, env_file=Path("/nonexistent"))
+        self.assertIn("MKT_AUTO_SEED", str(cm.exception))
+        self.assertIn("정수", str(cm.exception))
+
 
 class BridgeTest(unittest.TestCase):
     def test_bridge_exports_existing_symbols(self):

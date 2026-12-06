@@ -84,6 +84,12 @@ class GenerateTest(unittest.TestCase):
         self.assertEqual(r.attempts, 3)
         self.assertTrue(r.errors)
 
+    def test_initial_errors_seed_first_prompt(self):
+        rec = Recorder(FixtureProvider([GOOD]))
+        r = generate_voice(rec, APP, "mutter", "혼잣말", FACTS, initial_errors=["slide[2] 캡션 영역 초과, 더 짧게"])
+        self.assertEqual(r.attempts, 1)
+        self.assertIn("slide[2] 캡션 영역 초과, 더 짧게", rec.calls[0][1]["content"])
+
     def test_max_attempts_param(self):
         r = gen([BAD_19], max_attempts=1)
         self.assertEqual((r.attempts, r.slides), (1, None))

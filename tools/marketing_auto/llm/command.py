@@ -20,6 +20,7 @@ class CommandProvider:
     def __init__(self, cmd: str, timeout: int = 300):
         self.cmd = cmd
         self.model = cmd
+        self.cache_tag = cmd
         self.timeout = timeout
 
     def generate(self, messages: list[dict], schema: dict) -> str:

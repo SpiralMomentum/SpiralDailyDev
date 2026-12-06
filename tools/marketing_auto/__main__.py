@@ -1,4 +1,7 @@
-"""CLI 골격. 실행: python3 tools/marketing_auto <cmd>. stdout 은 JSON 한 줄, 로그는 stderr."""
+"""CLI. 실행: python3 tools/marketing_auto <cmd>. stdout 은 JSON 한 줄, 로그는 stderr.
+
+종료 코드: 0 경고 없음 / 1 경고 남음(산출물 있음) 또는 모델 실행 오류 / 2 입력·설정 오류 또는 모델 사용 불가.
+"""
 from __future__ import annotations
 
 import sys
@@ -7,25 +10,119 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import argparse  # noqa: E402
+import dataclasses  # noqa: E402
 import json  # noqa: E402
 
+import yaml  # noqa: E402
+
 import marketing_auto.bridge  # noqa: E402,F401
+from marketing_auto import pipeline  # noqa: E402
+from marketing_auto.bridge import OUT_DIR, WORK_DIR, load_app  # noqa: E402
+from marketing_auto.config import load_config  # noqa: E402
+from marketing_auto.inputs import existing_voices  # noqa: E402
+from marketing_auto.llm import FixtureProvider, Provider, ProviderUnavailable, make_provider  # noqa: E402
 
 COMMANDS = ("run", "copy", "compare")
+LLMS = ("fixture", "command", "ollama")
+INPUT_ERRORS = (ValueError, FileNotFoundError, yaml.YAMLError)
+
+
+def _add_llm_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--app", required=True)
+    p.add_argument("--llm", choices=LLMS, help="기본값: MKT_AUTO_LLM")
+    p.add_argument("--model", help="기본값: MKT_AUTO_MODEL")
+    p.add_argument("--fixture", type=Path, help="--llm fixture 응답. yaml {말투: [4장]}")
+    p.add_argument("--work", type=Path, default=WORK_DIR, help=argparse.SUPPRESS)
 
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="marketing_auto", description="마케팅 소재 자동 생성 파이프라인")
     sub = p.add_subparsers(dest="cmd", required=True)
-    for name in COMMANDS:
-        sub.add_parser(name)
+    run = sub.add_parser("run", help="카피 생성 -> 자동 수정 -> 렌더")
+    _add_llm_args(run)
+    run.add_argument("--only", action="append", metavar="VOICE:STYLE", help="이 1:1 조합만 (여러 번 가능)")
+    run.add_argument("--out", type=Path, default=OUT_DIR, help=argparse.SUPPRESS)
+    _add_llm_args(sub.add_parser("copy", help="카피만 생성해 stdout"))
+    sub.add_parser("compare")
     return p
+
+
+def parse_only(values: list[str] | None) -> list[tuple[str, str]] | None:
+    """['voice:style', ...] -> [(voice, style), ...]. 형식이 틀리면 ValueError."""
+    if not values:
+        return None
+    pairs = [tuple(v.split(":")) for v in values]
+    bad = [v for v, p in zip(values, pairs) if len(p) != 2 or not all(p)]
+    if bad:
+        raise ValueError(f"--only 는 voice:style 형식이어야 한다: {', '.join(bad)}")
+    return pairs
+
+
+def fixture_responses(app_id: str, path: Path) -> list[str]:
+    """fixture yaml {말투: [4장]} -> 기존 카피 말투 순서의 응답 JSON 문자열 목록."""
+    names = list(existing_voices(load_app(app_id)))
+    data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError(f"fixture 는 {{말투: [슬라이드]}} 형식이어야 한다: {path}")
+    missing = [n for n in names if n not in data]
+    if missing:
+        raise ValueError(f"fixture 에 말투가 없음: {', '.join(missing)}")
+    return [json.dumps({"slides": data[n]}, ensure_ascii=False) for n in names]
+
+
+def make(args: argparse.Namespace) -> Provider:
+    cfg = load_config()
+    cfg = dataclasses.replace(cfg, llm=args.llm or cfg.llm, model=args.model or cfg.model)
+    if cfg.llm == "fixture":
+        if args.fixture is None:
+            raise ValueError("--llm fixture 는 --fixture FILE 이 필요하다")
+        return FixtureProvider(fixture_responses(args.app, args.fixture))
+    return make_provider(cfg, args.work / "llm_cache")
+
+
+def _log(msg: str) -> None:
+    print(msg, file=sys.stderr, flush=True)
+
+
+def _cmd_run(args: argparse.Namespace) -> tuple[dict, int]:
+    only = parse_only(args.only)
+    doc = pipeline.run(args.app, make(args), args.out, args.work, only=only, log=_log)
+    summary = {k: doc[k] for k in ("ok", "app", "provider", "model", "llm_calls", "regenerations",
+                                   "fixes_applied", "escalated", "seconds")}
+    run_json = args.out / args.app / "after" / "run.json"
+    return {**summary, "combos": len(doc["combos"]), "videos": len(doc["videos"]),
+            "warnings": sum(len(w) for c in doc["combos"] for w in c["warnings"]),
+            "run_json": str(run_json)}, (0 if doc["ok"] else 1)
+
+
+def _cmd_copy(args: argparse.Namespace) -> tuple[dict, int]:
+    results = pipeline.generate_voices(make(args), args.app)
+    voices = {v: {**pipeline.voice_entry(r), "slides": list(r.slides) if r.slides else None}
+              for v, r in results.items()}
+    ok = all(x["ok"] for x in voices.values())
+    return {"ok": ok, "app": args.app, "voices": voices}, (0 if ok else 1)
+
+
+def _error(msg: str) -> dict:
+    return {"ok": False, "error": msg}
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    print(json.dumps({"ok": False, "error": "not implemented"}, ensure_ascii=False))
-    return 2
+    handlers = {"run": _cmd_run, "copy": _cmd_copy}
+    if args.cmd not in handlers:
+        out, code = _error("not implemented"), 2
+    else:
+        try:
+            out, code = handlers[args.cmd](args)
+        except ProviderUnavailable as e:
+            out, code = _error(str(e)), 2
+        except INPUT_ERRORS as e:
+            out, code = _error(f"{type(e).__name__}: {e}"), 2
+        except RuntimeError as e:
+            out, code = _error(f"모델 실행 오류: {e}"), 1
+    print(json.dumps(out, ensure_ascii=False))
+    return code
 
 
 if __name__ == "__main__":

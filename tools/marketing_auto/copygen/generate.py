@@ -35,9 +35,11 @@ def _check(text: str, app: Mapping, fact_nums: frozenset[int]) -> tuple[list[dic
 
 
 def generate_voice(provider: Provider, app: Mapping, voice: str, voice_desc: str,
-                   facts: Sequence[Fact], *, max_attempts: int = MAX_ATTEMPTS) -> VoiceResult:
+                   facts: Sequence[Fact], *, max_attempts: int = MAX_ATTEMPTS,
+                   initial_errors: Sequence[str] = ()) -> VoiceResult:
+    """initial_errors 는 첫 시도 프롬프트에 넣을 고칠 점(예: 캡션 넘침 재생성)."""
     fact_nums = facts_numbers(facts)
-    errors: tuple[str, ...] = ()
+    errors: tuple[str, ...] = tuple(initial_errors)
     for attempt in range(1, max_attempts + 1):
         text = provider.generate(build_messages(app, voice, voice_desc, facts, errors), SCHEMA)
         slides, errs = _check(text, app, fact_nums)
