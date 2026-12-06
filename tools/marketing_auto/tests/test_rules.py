@@ -20,8 +20,7 @@ class RulesTest(unittest.TestCase):
         import yaml
         cls.prof = yaml.safe_load((bridge.MARKETING_DIR / APP).read_text(encoding="utf-8"))
         cls.screens = cls.prof["screens"]
-        cls.shots = bridge.shots_of(bridge.load_app(bridge.MARKETING_DIR / APP)) \
-            if False else sorted((bridge.MARKETING_DIR / cls.prof["shots_dir"]).glob("*.png"))
+        cls.shots = sorted((bridge.MARKETING_DIR / cls.prof["shots_dir"]).glob("*.png"))
 
     def _eb(self, name):
         return {"extra1": 0.3}.get(name, 0.5)
