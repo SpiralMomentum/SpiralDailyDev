@@ -25,6 +25,7 @@ ASSETS_DIR = MARKETING_DIR / "assets"
 OVERFLOW = "caption_overflow"
 R6_REGEN_FAILED = "R6 캡션 넘침: 카피 재생성이 lint 를 통과하지 못함"
 R6_STILL = "R6 캡션 넘침: 카피 재생성 후에도 남음"
+R6_NO_SLIDE = "R6 캡션 넘침: 넘친 장을 찾지 못해 재생성하지 않음"
 
 Log = Callable[[str], None]
 
@@ -160,10 +161,14 @@ def _fresh_dir(path: Path) -> Path:
 
 
 def _regen(provider: Provider, app: Mapping, voice: str, desc: str, facts: Sequence[Fact],
-           affected: Mapping[ComboKey, ComboResult], shots: Sequence[Path]) -> tuple[VoiceResult, dict]:
+           affected: Mapping[ComboKey, ComboResult], shots: Sequence[Path]) -> tuple[VoiceResult | None, dict]:
     """말투 하나를 넘친 장 정보와 함께 1회 재생성하고, 그 말투의 요청 조합만 다시 고친다.
-    재생성이 실패하거나 다시 넘치면 R6 보고를 덧붙인다."""
+    재생성이 실패하거나 다시 넘치면 R6 보고를 덧붙인다.
+    넘친 장을 찾지 못하면(고칠 점 없음) 재생성하지 않고 (None, R6 보고 slide=-1) 을 돌려준다."""
     errors = regen_errors(i for r in affected.values() for i in overflow_slides(r))
+    if not errors:
+        return None, {k: dataclasses.replace(r, escalations=r.escalations + (Escalate("R6", -1, "", R6_NO_SLIDE),))
+                      for k, r in affected.items()}
     vr = generate_voice(provider, app, voice, desc, facts, initial_errors=errors)
     if vr.slides is None:
         return vr, {k: with_r6_escalations(r, R6_REGEN_FAILED) for k, r in affected.items()}
@@ -186,13 +191,20 @@ def generate_voices(provider: Provider, app_id: str) -> dict[str, VoiceResult]:
     return generate_copy(provider, app, descs, facts)
 
 
+def check_inputs(app_id: str, only: Sequence[tuple[str, str]] | None = None
+                 ) -> tuple[dict, tuple[Fact, ...], dict[str, str], list[tuple[str, str]]]:
+    """입력 단계: (앱 프로필, 사실, 말투 설명, 모든 말투의 조합). --only 가 틀리면 여기서 ValueError."""
+    app, facts, descs = load_inputs(app_id)
+    declared = combos_for(app, descs)
+    select_combos(declared, declared, only)
+    return app, facts, descs, declared
+
+
 def run(app_id: str, provider: Provider, out_dir: Path, work_dir: Path, *,
         only: Sequence[tuple[str, str]] | None = None, log: Log = _quiet) -> dict:
     """앱 하나의 소재를 만든다. 반환값 = out/<app>/after/run.json 내용."""
     t0 = time.monotonic()
-    app, facts, descs = load_inputs(app_id)
-    declared = combos_for(app, descs)
-    select_combos(declared, declared, only)  # 모델을 부르기 전에 --only 오류를 낸다
+    app, facts, descs, declared = check_inputs(app_id, only)  # 모델을 부르기 전에 입력 오류를 낸다
     counter = CountingProvider(provider)
 
     log(f"카피 생성: {', '.join(descs)}")
@@ -216,7 +228,7 @@ def run(app_id: str, provider: Provider, out_dir: Path, work_dir: Path, *,
         if affected:
             log(f"재생성: {v}")
             vr, updated = _regen(counter, app, v, descs[v], facts, affected, shots)
-            regens = {**regens, v: vr}
+            regens = {**regens, v: vr} if vr is not None else regens
             results = {**results, **updated}
     if any(r.slides is not None for r in regens.values()):
         _write_yaml(work / "copy.yaml",

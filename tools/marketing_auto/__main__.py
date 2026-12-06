@@ -1,6 +1,7 @@
 """CLI. 실행: python3 tools/marketing_auto <cmd>. stdout 은 JSON 한 줄, 로그는 stderr.
 
-종료 코드: 0 경고 없음 / 1 경고 남음(산출물 있음) 또는 모델 실행 오류 / 2 입력·설정 오류 또는 모델 사용 불가.
+종료 코드: 0 경고 없음 / 1 경고 남음(산출물 있음), 모델 실행 오류, 실행 중 그 밖의 예외
+/ 2 입력 단계(설정, 프로필, 사실, fixture, --only) 오류 또는 모델 사용 불가. 어느 경우든 stdout 은 JSON 한 줄.
 """
 from __future__ import annotations
 
@@ -12,6 +13,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import argparse  # noqa: E402
 import dataclasses  # noqa: E402
 import json  # noqa: E402
+import traceback  # noqa: E402
+from typing import Callable  # noqa: E402
 
 import yaml  # noqa: E402
 
@@ -24,7 +27,7 @@ from marketing_auto.llm import FixtureProvider, Provider, ProviderUnavailable, m
 
 COMMANDS = ("run", "copy", "compare")
 LLMS = ("fixture", "command", "ollama")
-INPUT_ERRORS = (ValueError, FileNotFoundError, yaml.YAMLError)
+INPUT_ERRORS = (ValueError, OSError, KeyError, yaml.YAMLError)  # 입력 단계에서만 쓴다
 
 
 def _add_llm_args(p: argparse.ArgumentParser) -> None:
@@ -84,43 +87,67 @@ def _log(msg: str) -> None:
     print(msg, file=sys.stderr, flush=True)
 
 
-def _cmd_run(args: argparse.Namespace) -> tuple[dict, int]:
+def _prepare_run(args: argparse.Namespace) -> Callable[[], tuple[dict, int]]:
+    """입력 단계(프로필, 사실, fixture, --only 검증). 여기서 난 오류는 입력 오류(2)."""
     only = parse_only(args.only)
-    doc = pipeline.run(args.app, make(args), args.out, args.work, only=only, log=_log)
-    summary = {k: doc[k] for k in ("ok", "app", "provider", "model", "llm_calls", "regenerations",
-                                   "fixes_applied", "escalated", "seconds")}
-    run_json = args.out / args.app / "after" / "run.json"
-    return {**summary, "combos": len(doc["combos"]), "videos": len(doc["videos"]),
-            "warnings": sum(len(w) for c in doc["combos"] for w in c["warnings"]),
-            "run_json": str(run_json)}, (0 if doc["ok"] else 1)
+    provider = make(args)
+    pipeline.check_inputs(args.app, only)
+
+    def execute() -> tuple[dict, int]:
+        doc = pipeline.run(args.app, provider, args.out, args.work, only=only, log=_log)
+        summary = {k: doc[k] for k in ("ok", "app", "provider", "model", "llm_calls", "regenerations",
+                                       "fixes_applied", "escalated", "seconds")}
+        run_json = args.out / args.app / "after" / "run.json"
+        return {**summary, "combos": len(doc["combos"]), "videos": len(doc["videos"]),
+                "warnings": sum(len(w) for c in doc["combos"] for w in c["warnings"]),
+                "run_json": str(run_json)}, (0 if doc["ok"] else 1)
+    return execute
 
 
-def _cmd_copy(args: argparse.Namespace) -> tuple[dict, int]:
-    results = pipeline.generate_voices(make(args), args.app)
-    voices = {v: {**pipeline.voice_entry(r), "slides": list(r.slides) if r.slides else None}
-              for v, r in results.items()}
-    ok = all(x["ok"] for x in voices.values())
-    return {"ok": ok, "app": args.app, "voices": voices}, (0 if ok else 1)
+def _prepare_copy(args: argparse.Namespace) -> Callable[[], tuple[dict, int]]:
+    provider = make(args)
+    pipeline.check_inputs(args.app)
+
+    def execute() -> tuple[dict, int]:
+        results = pipeline.generate_voices(provider, args.app)
+        voices = {v: {**pipeline.voice_entry(r), "slides": list(r.slides) if r.slides else None}
+                  for v, r in results.items()}
+        ok = all(x["ok"] for x in voices.values())
+        return {"ok": ok, "app": args.app, "voices": voices}, (0 if ok else 1)
+    return execute
 
 
 def _error(msg: str) -> dict:
     return {"ok": False, "error": msg}
 
 
+def _dispatch(args: argparse.Namespace) -> tuple[dict, int]:
+    """입력 단계 오류 -> 2. 실행 단계: 모델 사용 불가 -> 2, 그 밖의 모든 예외 -> 1 (트레이스백은 stderr)."""
+    prepare = {"run": _prepare_run, "copy": _prepare_copy}.get(args.cmd)
+    if prepare is None:
+        return _error("not implemented"), 2
+    try:
+        execute = prepare(args)
+    except ProviderUnavailable as e:
+        return _error(str(e)), 2
+    except INPUT_ERRORS as e:
+        return _error(f"입력 오류: {type(e).__name__}: {e}"), 2
+    except Exception as e:  # noqa: BLE001  (stdout JSON 계약 유지)
+        traceback.print_exc(file=sys.stderr)
+        return _error(f"{type(e).__name__}: {e}"), 2
+    try:
+        return execute()
+    except ProviderUnavailable as e:
+        return _error(str(e)), 2
+    except RuntimeError as e:
+        return _error(f"모델 실행 오류: {e}"), 1
+    except Exception as e:  # noqa: BLE001  (stdout JSON 계약 유지)
+        traceback.print_exc(file=sys.stderr)
+        return _error(f"{type(e).__name__}: {e}"), 1
+
+
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
-    handlers = {"run": _cmd_run, "copy": _cmd_copy}
-    if args.cmd not in handlers:
-        out, code = _error("not implemented"), 2
-    else:
-        try:
-            out, code = handlers[args.cmd](args)
-        except ProviderUnavailable as e:
-            out, code = _error(str(e)), 2
-        except INPUT_ERRORS as e:
-            out, code = _error(f"{type(e).__name__}: {e}"), 2
-        except RuntimeError as e:
-            out, code = _error(f"모델 실행 오류: {e}"), 1
+    out, code = _dispatch(build_parser().parse_args(argv))
     print(json.dumps(out, ensure_ascii=False))
     return code
 

@@ -7,8 +7,10 @@
 """
 from __future__ import annotations
 
+import contextlib
 import copy
 import hashlib
+import io
 import json
 import os
 import subprocess
@@ -211,6 +213,20 @@ class RegenTest(unittest.TestCase):
         self.assertIn("slide[1] 캡션 영역 초과, 더 짧게", seen[2])
         self.assertIn("slide[3] 캡션 영역 초과, 더 짧게", seen[2])
 
+    def test_no_overflow_slide_skips_regen(self):
+        mutter = json.dumps({"slides": VOICES["mutter"]}, ensure_ascii=False)
+        facts = json.dumps({"slides": VOICES["facts"]}, ensure_ascii=False)
+
+        def side(key, slides, n):
+            return _result(key, slides, regen=key.aspect == "1:1")  # 요청은 있으나 넘친 장 경고가 없다
+
+        doc, calls, _ = self._run([mutter, facts], side)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual((doc["llm_calls"], doc["regenerations"]), (2, 0))
+        self.assertNotIn("regen", doc["voices"]["facts"])
+        self.assertEqual([(e["rule"], e["slide"], e["reason"]) for e in doc["combos"][0]["escalations"]],
+                         [("R6", -1, pipeline.R6_NO_SLIDE)])
+
     def test_regen_lint_failure_keeps_old_and_escalates(self):
         mutter = json.dumps({"slides": VOICES["mutter"]}, ensure_ascii=False)
         facts = json.dumps({"slides": VOICES["facts"]}, ensure_ascii=False)
@@ -227,6 +243,12 @@ class RegenTest(unittest.TestCase):
         combo = doc["combos"][0]
         self.assertEqual([(e["rule"], e["slide"]) for e in combo["escalations"]], [("R6", 1)])
         self.assertFalse(doc["ok"])
+
+
+def _fixture_file(d: str) -> str:
+    f = Path(d) / "fx.yaml"
+    f.write_text(yaml.safe_dump(VOICES, allow_unicode=True), encoding="utf-8")
+    return str(f)
 
 
 def _cli(*args, env=None) -> subprocess.CompletedProcess:
@@ -269,14 +291,60 @@ class CliTest(unittest.TestCase):
         self.assertEqual({v: x["slides"] for v, x in out["voices"].items()}, VOICES)
 
     def test_unknown_app_exit2(self):
-        r = _cli("copy", "--app", "no_such_app", "--llm", "fixture", "--fixture", "/nonexistent.yaml")
+        with tempfile.TemporaryDirectory() as d:
+            r = _cli("copy", "--app", "no_such_app", "--llm", "fixture", "--fixture", _fixture_file(d))
         self.assertEqual(r.returncode, 2)
-        self.assertFalse(json.loads(r.stdout)["ok"])
+        out = json.loads(r.stdout)
+        self.assertFalse(out["ok"])
+        self.assertIn("no_such_app.yaml", out["error"])
 
-    def test_bad_only_exit2(self):
-        r = _cli("run", "--app", APP_ID, "--only", "mutter-screen_crop", "--llm", "fixture",
-                 "--fixture", "/nonexistent.yaml")
+    def test_bad_only_format_exit2(self):
+        with tempfile.TemporaryDirectory() as d:
+            r = _cli("run", "--app", APP_ID, "--only", "mutter-screen_crop", "--llm", "fixture",
+                     "--fixture", _fixture_file(d), "--work", d, "--out", d)
         self.assertEqual(r.returncode, 2)
+        self.assertIn("voice:style 형식", json.loads(r.stdout)["error"])
+
+    def test_unknown_only_combo_exit2(self):
+        with tempfile.TemporaryDirectory() as d:
+            r = _cli("run", "--app", APP_ID, "--only", "mutter:nope", "--llm", "fixture",
+                     "--fixture", _fixture_file(d), "--work", d, "--out", d)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("알 수 없는 조합: mutter:nope", json.loads(r.stdout)["error"])
+
+
+class CliRenderErrorTest(unittest.TestCase):
+    """렌더 단계 예외는 입력 오류가 아니다: 종료 코드 1, stdout JSON 한 줄 (측정·수정은 가짜)."""
+
+    def _main(self, exc: Exception):
+        from marketing_auto import __main__ as cli
+        out, err = io.StringIO(), io.StringIO()
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(pipeline, "fix_combo",
+                                  side_effect=lambda k, sl, p, sh: _result(k, sl, regen=False)), \
+                mock.patch.object(pipeline, "measure_all", return_value=[{"metrics": {}, "warnings": []}] * 4), \
+                mock.patch.object(pipeline, "render_to_files", side_effect=exc), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = cli.main(["run", "--app", APP_ID, "--llm", "fixture", "--fixture", _fixture_file(d),
+                             "--only", "facts:screen_crop", "--work", d, "--out", d])
+        return code, out.getvalue(), err.getvalue()
+
+    def test_render_oserror_exit1(self):
+        code, out, err = self._main(OSError("디스크 가득"))
+        self.assertEqual(code, 1)
+        self.assertEqual(out.count("\n"), 1)
+        self.assertEqual(json.loads(out), {"ok": False, "error": "OSError: 디스크 가득"})
+        self.assertIn("Traceback", err)
+
+    def test_render_file_not_found_is_not_input_error(self):
+        code, out, _ = self._main(FileNotFoundError("ffmpeg"))
+        self.assertEqual(code, 1)
+        self.assertFalse(json.loads(out)["ok"])
+
+    def test_render_assertion_exit1(self):
+        code, out, _ = self._main(AssertionError("자리표시자 남음"))
+        self.assertEqual(code, 1)
+        self.assertIn("AssertionError", json.loads(out)["error"])
 
 
 if __name__ == "__main__":
