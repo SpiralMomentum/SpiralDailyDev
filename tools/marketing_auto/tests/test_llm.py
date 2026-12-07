@@ -111,6 +111,12 @@ class OllamaTest(unittest.TestCase):
         self.assertIn("500", str(cm.exception))
         self.assertIn("kaboom", str(cm.exception))
 
+    def test_model_not_installed_404_is_unavailable(self):
+        self.server.reply = (404, b'{"error":"model \'m\' not found"}')
+        with self.assertRaises(ProviderUnavailable) as cm:
+            OllamaProvider(self.host, "gemma-x", 1).generate([], {})
+        self.assertIn("ollama pull gemma-x", str(cm.exception))
+
     def test_bad_response_body_is_runtime_error(self):
         for reply in (b"not json", {"nope": 1}, {"message": None}):
             self.server.reply = (200, reply)

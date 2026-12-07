@@ -31,6 +31,9 @@ class OllamaProvider:
             with urllib.request.urlopen(req, timeout=TIMEOUT_SEC) as resp:
                 raw = resp.read().decode("utf-8", errors="replace")
         except urllib.error.HTTPError as e:
+            if e.code == 404:
+                raise ProviderUnavailable(
+                    f"ollama 에 모델이 없음: ollama pull {self.model} 을 실행하세요 ({self.host})") from e
             excerpt = e.read().decode("utf-8", errors="replace")[:500]
             raise RuntimeError(f"ollama HTTP {e.code}: {excerpt}") from e
         except urllib.error.URLError as e:
