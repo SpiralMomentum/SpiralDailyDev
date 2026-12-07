@@ -13,7 +13,7 @@ class ConfigTest(unittest.TestCase):
     def test_defaults(self):
         c = load_config(env={}, env_file=Path("/nonexistent"))
         self.assertEqual((c.llm, c.ollama_host, c.seed), ("ollama", "http://localhost:11434", 42))
-        self.assertEqual((c.model, c.llm_cmd), ("", ""))
+        self.assertEqual((c.model, c.llm_cmd), ("qwen3:14b", ""))
 
     def test_env_overrides_file(self):
         with tempfile.TemporaryDirectory() as d:

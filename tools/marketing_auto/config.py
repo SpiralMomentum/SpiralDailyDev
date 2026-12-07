@@ -10,7 +10,7 @@ from marketing_auto.bridge import AUTO_DIR, merge_sources, parse_env
 
 DEFAULTS: Mapping[str, str] = {
     "MKT_AUTO_LLM": "ollama",
-    "MKT_AUTO_MODEL": "",
+    "MKT_AUTO_MODEL": "qwen3:14b",
     "MKT_AUTO_OLLAMA_HOST": "http://localhost:11434",
     "MKT_AUTO_LLM_CMD": "",
     "MKT_AUTO_SEED": "42",
