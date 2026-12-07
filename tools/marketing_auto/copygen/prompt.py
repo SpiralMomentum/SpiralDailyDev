@@ -12,14 +12,15 @@ _VARIANT_MARK = "__r"
 SCHEMA: dict = {
     "type": "object",
     "properties": {"slides": {
-        "type": "array", "minItems": 4, "maxItems": 4,
+        "type": "array", "minItems": lint.SLIDE_COUNT, "maxItems": lint.SLIDE_COUNT,
         "items": {
             "type": "object",
             "properties": {
                 "headline": {"type": "string"},
                 "body": {"type": "string"},
                 "screen": {"anyOf": [{"type": "string"},
-                                     {"type": "array", "items": {"type": "string"}}]},
+                                     {"type": "array", "minItems": 1,
+                                      "items": {"type": "string"}}]},
                 "with": {"type": "array", "items": {"type": "string"}},
             },
             "required": ["headline", "body", "screen"],

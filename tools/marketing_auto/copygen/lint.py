@@ -43,6 +43,26 @@ def _visible(line: str, app_name: str) -> str:
     return line.replace("[[", "").replace("]]", "").replace(_APP_NAME, app_name)
 
 
+def _name_variant_re(app_name: str) -> re.Pattern | None:
+    """앱 이름 글자 사이에 공백·구두점을 허용해 변형 표기까지 잡는 패턴."""
+    chars = [c for c in app_name if not _STRIP_RE.fullmatch(c)]
+    if not chars:
+        return None
+    return re.compile(r"[\s,.·\-]*".join(re.escape(c) for c in chars), re.IGNORECASE)
+
+
+def _app_name_errors(i: int, text: str, app_name: str) -> list[str]:
+    """앱 이름은 {{app.name}} 또는 프로필 name 과 정확히 일치해야 한다 (스펙 5.3)."""
+    errs = [f"slide[{i}]: 앱 이름 토큰 '{t}' 는 {_APP_NAME} 만 허용"
+            for t in dict.fromkeys(re.findall(r"\{\{[^}]*\}\}", text)) if t != _APP_NAME]
+    pat = _name_variant_re(app_name)
+    if pat is not None:
+        for m in pat.finditer(text.replace(_APP_NAME, app_name)):
+            if m.group(0) != app_name:
+                errs.append(f"slide[{i}]: 앱 이름 표기 '{m.group(0)}' 가 '{app_name}' 와 정확히 일치하지 않음")
+    return errs
+
+
 def _as_list(value) -> list[str]:
     if value is None:
         return []
@@ -106,7 +126,11 @@ def _lint_slide(i: int, slide: Mapping, screens: Mapping[str, Mapping],
         if word in expanded:
             errs.append(f"slide[{i}]: 금지어 '{word}'")
 
+    errs.extend(_app_name_errors(i, joined, app_name))
+
     shown = _as_list(slide["screen"])
+    if not shown:
+        errs.append(f"slide[{i}].screen: 화면 목록이 비어 있음")
     extra = _as_list(slide.get("with"))
     for name in shown + extra:
         if name not in screens:

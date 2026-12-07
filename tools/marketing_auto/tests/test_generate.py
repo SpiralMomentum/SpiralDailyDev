@@ -150,6 +150,12 @@ class GenerateTest(unittest.TestCase):
         self.assertEqual(SCHEMA["properties"]["slides"]["minItems"], 4)
         self.assertEqual(SCHEMA["required"], ["slides"])
 
+    def test_schema_derived_from_lint(self):
+        slides = SCHEMA["properties"]["slides"]
+        self.assertEqual((slides["minItems"], slides["maxItems"]), (lint.SLIDE_COUNT, lint.SLIDE_COUNT))
+        screen_arr = slides["items"]["properties"]["screen"]["anyOf"][1]
+        self.assertEqual(screen_arr["minItems"], 1)
+
     def test_voice_defs_flow(self):
         out = generate_copy(FixtureProvider([GOOD]), APP, load_voice_defs(), FACTS)
         self.assertEqual(set(out), set(load_voice_defs()))

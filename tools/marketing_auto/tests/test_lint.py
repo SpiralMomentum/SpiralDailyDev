@@ -56,6 +56,20 @@ class LintTest(unittest.TestCase):
     def test_unknown_screen(self):
         self.has(with_(0, screen="nope"), "화면")
 
+    def test_empty_screen_list(self):
+        self.has(with_(0, screen=[]), "화면 목록이 비어")
+
+    def test_app_name_exact_ok(self):
+        self.assertEqual(lint(with_(0, body="데일리 써요")), [])
+
+    def test_app_name_variants_flagged(self):
+        for bad in ("데 일리 써요", "데일 리", "데-일리", "데,일리"):
+            with self.subTest(bad=bad):
+                self.has(with_(0, body=bad), "앱 이름")
+
+    def test_app_name_token_other_than_app_name(self):
+        self.has(with_(0, body="{{app.title}}"), "앱 이름")
+
     def test_three_side_by_side(self):
         self.has(with_(0, screen=["a", "b"], **{"with": ["c", "d"]}), "합계")
 
