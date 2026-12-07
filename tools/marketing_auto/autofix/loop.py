@@ -144,6 +144,7 @@ def fix_combo(key: ComboKey, slides: Sequence[dict], profile: Mapping, shots: Se
             trial_rows = measure(trial)
             if adoptable(rows, trial_rows, i):
                 fixes.append({"round": rnd, "slide": i, "rule": cand.rule, "step": cand.step, "warning": w,
+                              "before": {k: state.slides[i].get(k) for k in cand.slide_patch},
                               "patch": dict(cand.slide_patch), "profile_add": dict(cand.profile_add),
                               "warnings_before": list(rows[i]["warnings"]),
                               "warnings_after": list(trial_rows[i]["warnings"])})

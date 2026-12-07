@@ -104,6 +104,7 @@ class LoopTest(unittest.TestCase):
         with mock.patch.object(loop, "candidates", self._fake(self.GOOD)):
             ok = fix_combo(VH, VOICES[VH.voice], APP, SHOTS)
         self.assertEqual([f["patch"] for f in ok.fixes], [{"screen": "form__r3"}])
+        self.assertEqual([f["before"] for f in ok.fixes], [{"screen": VOICES[VH.voice][VH_SLIDE]["screen"]}])
         # 독: list_top 을 빈 화면이 많은 shot 3 으로 덮어써 다른 장(0, 2)에 새 경고 kind(empty_band)를
         # 만든다 (측정 확인). 장 VH_SLIDE 경고는 여전히 줄지만 채택되면 안 된다.
         poison = {**self.GOOD, "list_top": {"shot": 3}}
@@ -147,6 +148,7 @@ class LoopTest(unittest.TestCase):
             with mock.patch.object(loop, "candidates", fake_cands("bad")):
                 bad = fix_combo(VH, slides, APP, SHOTS, max_rounds=1)
         self.assertEqual([f["patch"] for f in ok.fixes], [{"tag": "good"}])
+        self.assertEqual([f["before"] for f in ok.fixes], [{"tag": None}])  # 없던 키는 None
         self.assertEqual(bad.fixes, ())
         self.assertEqual([e.reason for e in bad.escalations], ["fake"])
 

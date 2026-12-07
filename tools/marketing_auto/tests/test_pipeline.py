@@ -118,6 +118,7 @@ class RunTest(unittest.TestCase):
         lines = (w / "fixes.jsonl").read_text(encoding="utf-8").splitlines()
         self.assertEqual(len(lines), self.doc1["fixes_applied"])
         self.assertTrue(all(json.loads(x)["combo"] for x in lines))
+        self.assertTrue(all("before" in json.loads(x) and "patch" in json.loads(x) for x in lines))
 
     def test_run_is_deterministic(self):
         self.assertEqual(_without_seconds(self.doc1), _without_seconds(self.doc2))
