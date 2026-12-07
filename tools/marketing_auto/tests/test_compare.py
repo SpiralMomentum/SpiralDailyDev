@@ -68,6 +68,32 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(r["run_info"]["llm_calls"], 2)
         self.assertEqual((r["run_info"]["seconds_before"], r["run_info"]["seconds_after"]), (3.0, 9.0))
 
+    def test_totals_only_over_common_combos(self):
+        # before-only y(경고 0), after-only z(경고 2) 를 더해도 합계는 공통 조합 x 만 센다
+        self.before["combos"][1] = _combo("y_1x1", [[W_HEIGHT]] * 4, [M] * 4)
+        self.after["combos"][1] = _combo("z_1x1", [[W_BAND]] * 4, [M] * 4)
+        t = self._build()["totals"]
+        self.assertEqual((t["warnings_before"], t["warnings_after"]), (3, 1))
+        self.assertEqual(sum(t["kinds_before"].values()), 3)
+        self.assertEqual(t["combos_common"], 1)
+        self.assertEqual((t["combos_before_only"], t["combos_after_only"]), (1, 1))
+
+    def test_failed_voices_carried(self):
+        self.after["voices"] = {
+            "ok": {"attempts": 1, "ok": True, "errors": []},
+            "mutter": {"attempts": 3, "ok": False, "errors": ["slide[2].body: 한 줄 19자 > 18자"]},
+            "facts": {"attempts": 1, "ok": True, "errors": [],
+                      "regen": {"attempts": 1, "ok": False, "errors": ["JSON 형식 오류: x"]}}}
+        r = self._build()
+        self.assertEqual(r["failed_voices"], [
+            {"voice": "mutter", "stage": "generate", "attempts": 3, "errors": ["slide[2].body: 한 줄 19자 > 18자"]},
+            {"voice": "facts", "stage": "regen", "attempts": 1, "errors": ["JSON 형식 오류: x"]}])
+        self.assertEqual(self._build_no_voices()["failed_voices"], [])
+
+    def _build_no_voices(self):
+        return report.build(self.before, {k: v for k, v in self.after.items() if k != "voices"},
+                            APP, FACTS, before_voices=self.bv, after_voices=self.av)
+
     def test_one_sided_combos_are_kept(self):
         ids = {c["id"]: c for c in self._build()["combos"]}
         self.assertEqual(list(ids), ["x_1x1", "y_1x1", "z_1x1"])
@@ -104,7 +130,8 @@ class HtmlTest(unittest.TestCase):
             _combo("x_1x1", [[W_HEIGHT], [], [], []], [M] * 4, files=[f"x_{i}.jpg" for i in range(4)]),
             _combo("m_9x16", [[]] * 4, [M] * 4, aspect="9:16", files=["m_9x16.mp4"])]}
         after = {"app": APP_ID, "seconds": 2.0, "combos": [
-            _combo("x_1x1", [[]] * 4, [M] * 4, files=[f"x_{i}.jpg" for i in range(4)])]}
+            _combo("x_1x1", [[]] * 4, [M] * 4, files=[f"x_{i}.jpg" for i in range(4)])],
+            "voices": {"mutter": {"attempts": 3, "ok": False, "errors": ["slide[2].body: 한 줄 19자 > 18자"]}}}
         r = report.build(before, after, APP, FACTS, before_voices={"v": [{"headline": "<b>", "body": "b", "screen": "home"}]},
                          after_voices={})
         with tempfile.TemporaryDirectory() as d:
@@ -117,6 +144,11 @@ class HtmlTest(unittest.TestCase):
         self.assertIn("없음", text)
         self.assertIn("&lt;b&gt;", text)
         self.assertIn("사실 여부는 숫자·금지어만 자동 검사함", text)
+        self.assertIn("공통 조합", text)
+        self.assertIn("전에만 있는 조합", text)
+        self.assertIn("후에만 있는 조합", text)
+        self.assertIn("slide[2].body: 한 줄 19자", text)
+        self.assertIn("생성 실패 말투", text)
         self.assertNotIn("http", text.replace("<!doctype", ""))
         self.assertNotIn("<script", text)
 

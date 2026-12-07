@@ -75,6 +75,20 @@ def _kinds(combos: Iterable[Mapping], key: str) -> dict[str, int]:
     return dict(sorted(c.items()))
 
 
+def failed_voices(after: Mapping) -> list[dict]:
+    """after run.json voices 중 생성/재생성이 실패한 말투와 그 사유 (스펙 5.2: 실패 말투도 보고서에 남긴다)."""
+    out: list[dict] = []
+    for v, e in (after.get("voices") or {}).items():
+        if not e.get("ok", True):
+            out.append({"voice": v, "stage": "generate", "attempts": e.get("attempts"),
+                        "errors": list(e.get("errors") or [])})
+        regen = e.get("regen")
+        if regen is not None and not regen.get("ok", True):
+            out.append({"voice": v, "stage": "regen", "attempts": regen.get("attempts"),
+                        "errors": list(regen.get("errors") or [])})
+    return out
+
+
 def build(before: Mapping, after: Mapping, app: Mapping, facts: Sequence[Fact], *,
           before_voices: Mapping[str, Sequence[Mapping]] | None = None,
           after_voices: Mapping[str, Sequence[Mapping]] | None = None) -> dict:
@@ -95,13 +109,19 @@ def build(before: Mapping, after: Mapping, app: Mapping, facts: Sequence[Fact], 
     names = [*bv, *(v for v in av if v not in bv)]
     voices = {v: _voice_row(bv.get(v), av.get(v), lint(bv.get(v)), lint(av.get(v))) for v in names}
 
-    all_b = [c for c in bmap.values()]
-    all_a = [c for c in amap.values()]
+    # 합계는 양쪽에 모두 있는 조합만 센다 (한쪽에만 있는 조합이 전후 비교를 왜곡하지 않게)
+    common = [i for i in bmap if i in amap]
+    all_b = [bmap[i] for i in common]
+    all_a = [amap[i] for i in common]
     return {
         "app": after.get("app") or before.get("app"),
         "combos": combos,
         "voices": voices,
+        "failed_voices": failed_voices(after),
         "totals": {
+            "combos_common": len(common),
+            "combos_before_only": len(bmap) - len(common),
+            "combos_after_only": len(amap) - len(common),
             "warnings_before": sum(len(_flat(c["warnings"])) for c in all_b),
             "warnings_after": sum(len(_flat(c["warnings"])) for c in all_a),
             "kinds_before": dict(sorted(Counter(kind(w) for c in all_b for w in _flat(c["warnings"])).items())),
@@ -219,6 +239,12 @@ def render_html(report: Mapping, before_dir: Path, after_dir: Path, path: Path) 
                        for i in range(n))
         side_parts.append(f'<h3>{_e(c["id"])}</h3>{figs}')
 
+    failed_html = "" if not report["failed_voices"] else (
+        '<h2>생성 실패 말투</h2><table><tr><th>말투</th><th>단계</th><th>시도</th><th>사유</th></tr>'
+        + "".join(f'<tr class="failed"><td>{_e(f["voice"])}</td><td>{_e(f["stage"])}</td>'
+                  f'<td>{_val(f["attempts"])}</td><td>{_lines(f["errors"])}</td></tr>'
+                  for f in report["failed_voices"]) + "</table>")
+
     return (f'<!doctype html><html lang="ko"><head><meta charset="utf-8">'
             f'<meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<title>{_e(report["app"])} 전후 비교</title><style>{_CSS}</style></head><body>'
@@ -226,6 +252,9 @@ def render_html(report: Mapping, before_dir: Path, after_dir: Path, path: Path) 
             f'<h2>합계</h2><table><tr><th></th><th>경고 수</th><th>종류별</th></tr>'
             f'<tr><th>전(기존 구조)</th><td>{t["warnings_before"]}</td><td>{kinds(t["kinds_before"])}</td></tr>'
             f'<tr><th>후(자동 구조)</th><td>{t["warnings_after"]}</td><td>{kinds(t["kinds_after"])}</td></tr></table>'
+            f'<p>공통 조합 {t["combos_common"]}개 기준 합계. '
+            f'전에만 있는 조합 {t["combos_before_only"]}개, 후에만 있는 조합 {t["combos_after_only"]}개는 합계에서 뺐다.</p>'
+            f'{failed_html}'
             f'<h2>실행 정보</h2><table>{info_rows}</table>'
             f'<h2>조합별 지표</h2><table><tr><th>조합</th><th>경고 전</th><th>경고 후</th>{head}</tr>{rows}</table>'
             f'<h2>카피</h2>{"".join(copy_parts)}'
