@@ -1,0 +1,6 @@
+# 근거: tools/marketing/copy/daily_memo.yaml 머리 주석 "입력 칸 2개, 추가 버튼, 수정일·생성일 자동 기록"
+# 및 mutter/maker 카피 "입력 칸은 두 개, 버튼은 하나예요", "제목과 내용".
+- {text: "입력 칸은 제목과 내용 두 개다", screen: form, numbers: [2]}            # 주석: 입력 칸 2개 / 카피: 제목과 내용
+- {text: "추가 버튼은 하나다", screen: form, numbers: [1]}                        # 주석: 추가 버튼 / 카피: 버튼은 하나예요
+- {text: "수정일과 생성일이 자동으로 기록된다", screen: list_top, numbers: [2]}    # 주석: 수정일·생성일 자동 기록
+- {text: "날짜는 직접 입력하지 않아도 남는다", screen: dates, numbers: []}         # 카피: 날짜는 손대지 않아도 자동으로 남아요
