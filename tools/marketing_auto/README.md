@@ -8,8 +8,17 @@
 brew install ollama
 brew services start ollama          # 또는 ollama serve
 ollama pull qwen3:14b               # 기본 모델 (9.3GB)
-pip install -r tools/marketing/requirements.txt   # PyYAML, Pillow, imageio-ffmpeg
 ```
+
+Python 의존성(PyYAML, Pillow, imageio-ffmpeg)은 가상환경에 설치한다. Homebrew Python 은 시스템 `pip` 설치를 막고(PEP 668), `pip` 와 `python3` 가 다른 인터프리터일 수 있다. 저장소 루트에서:
+
+```bash
+python3 -m venv tools/marketing_auto/.venv        # .venv/ 는 gitignore 대상
+. tools/marketing_auto/.venv/bin/activate
+python3 -m pip install -r tools/marketing/requirements.txt
+```
+
+이후 모든 명령(사용법, 테스트)은 이 가상환경을 활성화한 셸에서 실행한다. PyYAML 이 없으면 `ModuleNotFoundError: No module named 'yaml'` 로 시작 단계에서 끝난다.
 
 기본 모델 선정 근거는 `docs/superpowers/specs/2026-12-07-marketing-auto-model-selection.md`.
 
@@ -44,5 +53,9 @@ MKT_AUTO_LLM=command MKT_AUTO_LLM_CMD="claude -p" python3 tools/marketing_auto c
 ## 테스트
 
 ```bash
-cd tools && python3 -m unittest marketing_auto.tests.test_config -v
+cd tools && python3 -m unittest discover -s marketing_auto/tests -t .   # 전체
+cd tools && python3 -m unittest marketing_auto.tests.test_config -v      # 하나만
+cd tools/marketing && python3 -m unittest discover -s tests              # 기존 렌더러
 ```
+
+`test_rules` 는 `python3 -m template ...` 을 하위 프로세스로 실행하므로, PyYAML 이 있는 인터프리터(활성화한 가상환경)가 PATH 맨 앞에 있어야 통과한다.
