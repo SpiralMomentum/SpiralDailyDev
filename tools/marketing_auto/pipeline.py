@@ -23,6 +23,7 @@ from marketing_auto.llm import Provider
 
 ASSETS_DIR = MARKETING_DIR / "assets"
 OVERFLOW = "caption_overflow"
+R6_ATTEMPTS = 1  # 스펙 5.6: 재생성은 1회
 R6_REGEN_FAILED = "R6 캡션 넘침: 카피 재생성이 lint 를 통과하지 못함"
 R6_STILL = "R6 캡션 넘침: 카피 재생성 후에도 남음"
 R6_NO_SLIDE = "R6 캡션 넘침: 넘친 장을 찾지 못해 재생성하지 않음"
@@ -169,7 +170,8 @@ def _regen(provider: Provider, app: Mapping, voice: str, desc: str, facts: Seque
     if not errors:
         return None, {k: dataclasses.replace(r, escalations=r.escalations + (Escalate("R6", -1, "", R6_NO_SLIDE),))
                       for k, r in affected.items()}
-    vr = generate_voice(provider, app, voice, desc, facts, initial_errors=errors)
+    vr = generate_voice(provider, app, voice, desc, facts, initial_errors=errors,
+                        max_attempts=R6_ATTEMPTS)
     if vr.slides is None:
         return vr, {k: with_r6_escalations(r, R6_REGEN_FAILED) for k, r in affected.items()}
     refixed = {k: fix_combo(k, vr.slides, app, shots) for k in affected}

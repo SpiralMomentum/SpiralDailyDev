@@ -244,6 +244,18 @@ class RegenTest(unittest.TestCase):
         self.assertEqual([(e["rule"], e["slide"]) for e in combo["escalations"]], [("R6", 1)])
         self.assertFalse(doc["ok"])
 
+    def test_regen_uses_exactly_one_attempt(self):
+        mutter = json.dumps({"slides": VOICES["mutter"]}, ensure_ascii=False)
+        facts = json.dumps({"slides": VOICES["facts"]}, ensure_ascii=False)
+
+        def side(key, slides, n):
+            return _result(key, slides, regen=key.aspect == "1:1", warns=((), (OVERFLOW,), (), ()))
+
+        # 재생성 응답이 계속 lint 실패여도 모델은 한 번만 더 부른다 (생성 2 + 재생성 1)
+        doc, _, _ = self._run([mutter, facts, "bad", "bad", "bad"], side)
+        self.assertEqual(doc["llm_calls"], 3)
+        self.assertEqual(doc["voices"]["facts"]["regen"]["attempts"], 1)
+
 
 def _fixture_file(d: str) -> str:
     f = Path(d) / "fx.yaml"
