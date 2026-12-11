@@ -28,11 +28,13 @@ class BookmarksCubit extends Cubit<BookmarksState> {
           status: BookmarksStatus.loaded,
           bookmarks: bookmarks,
           errorMessage: () => null,
+          failure: () => null,
         ));
       case ErrorResult(failure: final failure):
         emit(state.copyWith(
           status: BookmarksStatus.error,
           errorMessage: () => failure.message,
+          failure: () => failure,
         ));
     }
   }

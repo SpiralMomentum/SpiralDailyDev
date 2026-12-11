@@ -1,5 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:app_error/app_error.dart';
+import 'package:utils/result/failure.dart' show UnexpectedFailure;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -56,32 +58,13 @@ class ArticleDetailPage extends StatelessWidget {
             ArticleDetailStatus.initial ||
             ArticleDetailStatus.loading =>
               const Center(child: CircularProgressIndicator()),
-            ArticleDetailStatus.error => Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(32),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.error_outline,
-                        size: 48,
-                        color: Theme.of(context).colorScheme.error,
-                      ),
-                      const SizedBox(height: 16),
-                      Text(state.errorMessage ?? 'Failed to load article'),
-                      const SizedBox(height: 16),
-                      FilledButton.icon(
-                        onPressed: () {
-                          context
-                              .read<ArticleDetailBloc>()
-                              .add(const ArticleDetailRefreshed());
-                        },
-                        icon: const Icon(Icons.refresh),
-                        label: const Text('Retry'),
-                      ),
-                    ],
-                  ),
-                ),
+            ArticleDetailStatus.error => ErrorView(
+                failure: state.failure ?? const UnexpectedFailure(),
+                onRetry: () {
+                  context
+                      .read<ArticleDetailBloc>()
+                      .add(const ArticleDetailRefreshed());
+                },
               ),
             ArticleDetailStatus.loaded => _ArticleContent(state: state),
           },

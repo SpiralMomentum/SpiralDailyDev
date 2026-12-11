@@ -100,6 +100,26 @@ void main() {
     );
 
     blocTest<NewsFeedBloc, NewsFeedState>(
+      'keeps the Failure on error state so the UI can classify it',
+      build: () {
+        when(() => getArticleFeed(
+              category: any(named: 'category'),
+              cursor: any(named: 'cursor'),
+              limit: any(named: 'limit'),
+            )).thenAnswer(
+          (_) async =>
+              ErrorResult(const NetworkFailure(message: 'No connection')),
+        );
+        return buildBloc();
+      },
+      act: (bloc) => bloc.add(const NewsFeedStarted()),
+      verify: (bloc) {
+        expect(bloc.state.status, NewsFeedStatus.error);
+        expect(bloc.state.failure, isA<NetworkFailure>());
+      },
+    );
+
+    blocTest<NewsFeedBloc, NewsFeedState>(
       'appends articles on NextPageRequested',
       build: () {
         when(() => getArticleFeed(

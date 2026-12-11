@@ -1,5 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:app_error/app_error.dart';
+import 'package:utils/result/failure.dart' show UnexpectedFailure;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -112,7 +114,12 @@ class _ArticleListState extends State<_ArticleList> {
           case NewsFeedStatus.loading:
             return const Center(child: CircularProgressIndicator());
           case NewsFeedStatus.error:
-            return _ErrorView(message: state.errorMessage ?? 'Unknown error');
+            return ErrorView(
+              failure: state.failure ?? const UnexpectedFailure(),
+              onRetry: () {
+                context.read<NewsFeedBloc>().add(const NewsFeedRefreshed());
+              },
+            );
           case NewsFeedStatus.loaded:
             if (state.articles.isEmpty) {
               return const Center(child: Text('No articles found'));
@@ -240,44 +247,6 @@ class _ArticleCard extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ErrorView extends StatelessWidget {
-  const _ErrorView({required this.message});
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.error_outline,
-              size: 48,
-              color: Theme.of(context).colorScheme.error,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: () {
-                context.read<NewsFeedBloc>().add(const NewsFeedRefreshed());
-              },
-              icon: const Icon(Icons.refresh),
-              label: const Text('Retry'),
-            ),
-          ],
         ),
       ),
     );

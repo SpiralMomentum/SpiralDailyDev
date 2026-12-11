@@ -47,3 +47,13 @@ class BusinessRuleFailure extends Failure {
     super.stackTrace,
   });
 }
+
+/// 분류할 수 없는 예상 밖의 실패. 화면에서 실패 정보가 없을 때의 기본값으로도 쓴다.
+class UnexpectedFailure extends Failure {
+  const UnexpectedFailure({
+    super.message,
+    super.code,
+    super.cause,
+    super.stackTrace,
+  });
+}

@@ -1,3 +1,5 @@
+import 'package:utils/result/failure.dart' as utils;
+
 import 'failure_kind.dart';
 
 /// 한 종류의 에러에 대한 제목과 안내 문구.
@@ -82,4 +84,19 @@ class FailureMessages {
           FailureText('Something went wrong', 'An unexpected error occurred.'),
     },
   );
+}
+
+/// [failure]를 SnackBar 등 한 줄 안내에 쓸 사용자 문구로 바꾼다.
+///
+/// 예외 문자열은 쓰지 않는다. [utils.BusinessRuleFailure]만 도메인 메시지를 그대로 쓴다.
+String userMessageOf(
+  utils.Failure failure, {
+  FailureMessages messages = FailureMessages.ko,
+}) {
+  final kind = failureKindOf(failure);
+  if (kind == FailureKind.businessRule) {
+    final domainMessage = failure.message;
+    if (domainMessage != null && domainMessage.isNotEmpty) return domainMessage;
+  }
+  return messages.textOf(kind).message;
 }

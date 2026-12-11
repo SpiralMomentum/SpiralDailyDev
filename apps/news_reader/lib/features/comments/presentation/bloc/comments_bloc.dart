@@ -60,6 +60,7 @@ class CommentsBloc extends Bloc<CommentsEvent, CommentsState> {
       status: CommentsStatus.loaded,
       comments: [...comments, ...optimistic],
       errorMessage: () => null,
+      failure: () => null,
     ));
   }
 
@@ -81,6 +82,7 @@ class CommentsBloc extends Bloc<CommentsEvent, CommentsState> {
 
     emit(state.copyWith(
       comments: [...state.comments, optimisticComment],
+      failure: () => null,
     ));
 
     final result = await _addComment(
@@ -104,6 +106,7 @@ class CommentsBloc extends Bloc<CommentsEvent, CommentsState> {
         emit(state.copyWith(
           comments: rolled,
           errorMessage: () => failure.message,
+          failure: () => failure,
         ));
     }
   }

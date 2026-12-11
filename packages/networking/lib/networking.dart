@@ -1,6 +1,11 @@
 export 'package:dio/dio.dart';
 export 'package:utils/result/failure.dart'
-    show Failure, ParsingFailure, LocalStorageFailure, BusinessRuleFailure;
+    show
+        Failure,
+        ParsingFailure,
+        LocalStorageFailure,
+        BusinessRuleFailure,
+        UnexpectedFailure;
 export 'package:utils/result/result.dart';
 
 export 'src/core/network_exception.dart';

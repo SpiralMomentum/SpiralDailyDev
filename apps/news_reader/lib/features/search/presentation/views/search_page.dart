@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:app_error/app_error.dart';
+import 'package:utils/result/failure.dart' show UnexpectedFailure;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -96,11 +98,10 @@ class _SearchPageState extends State<SearchPage> {
                   case SearchStatus.loading:
                     return const Center(child: CircularProgressIndicator());
                   case SearchStatus.error:
-                    return Center(
-                      child: Text(
-                        state.errorMessage ?? 'An error occurred',
-                        style: Theme.of(context).textTheme.bodyLarge,
-                      ),
+                    return ErrorView(
+                      failure: state.failure ?? const UnexpectedFailure(),
+                      onRetry: () =>
+                          context.read<SearchCubit>().search(state.query),
                     );
                   case SearchStatus.loaded:
                     if (state.articles.isEmpty) {

@@ -101,11 +101,13 @@ class NewsFeedBloc extends Bloc<NewsFeedEvent, NewsFeedState> {
           hasMore: paginated.hasMore,
           isLoadingMore: false,
           errorMessage: () => null,
+          failure: () => null,
         ));
       case ErrorResult(failure: final failure):
         emit(state.copyWith(
           status: NewsFeedStatus.error,
           errorMessage: () => failure.message,
+          failure: () => failure,
           isLoadingMore: false,
         ));
     }

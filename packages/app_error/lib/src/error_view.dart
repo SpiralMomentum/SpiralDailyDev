@@ -31,7 +31,7 @@ class ErrorView extends StatelessWidget {
   Widget build(BuildContext context) {
     final kind = failureKindOf(failure);
     final text = messages.textOf(kind);
-    final message = _messageFor(kind, text);
+    final message = userMessageOf(failure, messages: messages);
     final retry = net.isManuallyRetryable(failure) ? onRetry : null;
 
     if (compact) {
@@ -81,16 +81,6 @@ class ErrorView extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  String _messageFor(FailureKind kind, FailureText text) {
-    if (kind == FailureKind.businessRule) {
-      final domainMessage = failure.message;
-      if (domainMessage != null && domainMessage.isNotEmpty) {
-        return domainMessage;
-      }
-    }
-    return text.message;
   }
 
   static IconData _iconFor(FailureKind kind) {

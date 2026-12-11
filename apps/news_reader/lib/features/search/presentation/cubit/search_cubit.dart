@@ -33,6 +33,7 @@ class SearchCubit extends Cubit<SearchState> {
         hasMore: false,
         cursor: () => null,
         errorMessage: () => null,
+        failure: () => null,
       ));
       return;
     }
@@ -73,11 +74,13 @@ class SearchCubit extends Cubit<SearchState> {
           hasMore: paginated.hasMore,
           cursor: () => paginated.nextCursor,
           errorMessage: () => null,
+          failure: () => null,
         ));
       case ErrorResult(failure: final failure):
         emit(state.copyWith(
           status: SearchStatus.error,
           errorMessage: () => failure.message,
+          failure: () => failure,
         ));
     }
 
@@ -103,6 +106,7 @@ class SearchCubit extends Cubit<SearchState> {
         emit(state.copyWith(
           status: SearchStatus.error,
           errorMessage: () => failure.message,
+          failure: () => failure,
         ));
     }
   }

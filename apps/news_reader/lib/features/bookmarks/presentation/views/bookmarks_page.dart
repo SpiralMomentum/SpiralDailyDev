@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:app_error/app_error.dart';
+import 'package:utils/result/failure.dart' show UnexpectedFailure;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -20,25 +22,9 @@ class BookmarksPage extends StatelessWidget {
             case BookmarksStatus.loading:
               return const Center(child: CircularProgressIndicator());
             case BookmarksStatus.error:
-              return Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.error_outline,
-                      size: 48,
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(state.errorMessage ?? 'Failed to load bookmarks'),
-                    const SizedBox(height: 16),
-                    FilledButton.icon(
-                      onPressed: () => context.read<BookmarksCubit>().loadBookmarks(),
-                      icon: const Icon(Icons.refresh),
-                      label: const Text('Retry'),
-                    ),
-                  ],
-                ),
+              return ErrorView(
+                failure: state.failure ?? const UnexpectedFailure(),
+                onRetry: () => context.read<BookmarksCubit>().loadBookmarks(),
               );
             case BookmarksStatus.loaded:
               if (state.bookmarks.isEmpty) {

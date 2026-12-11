@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:app_error/app_error.dart';
+import 'package:utils/result/failure.dart' show UnexpectedFailure;
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:apps.news_reader/core/haptic/haptic_service.dart';
@@ -49,7 +51,20 @@ class _CommentsPageState extends State<CommentsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('댓글')),
-      body: Column(
+      body: BlocListener<CommentsBloc, CommentsState>(
+        // 등록에 실패하면 낙관적 댓글이 롤백되므로 SnackBar로 이유를 알린다.
+        listenWhen: (previous, current) =>
+            current.failure != null &&
+            !identical(previous.failure, current.failure) &&
+            current.status != CommentsStatus.error,
+        listener: (context, state) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(content: Text(userMessageOf(state.failure!))),
+            );
+        },
+        child: Column(
         children: [
           Expanded(
             child: BlocBuilder<CommentsBloc, CommentsState>(
@@ -61,8 +76,13 @@ class _CommentsPageState extends State<CommentsPage> {
 
                 if (state.status == CommentsStatus.error &&
                     state.comments.isEmpty) {
-                  return Center(
-                    child: Text(state.errorMessage ?? '오류가 발생했습니다'),
+                  return ErrorView(
+                    failure: state.failure ?? const UnexpectedFailure(),
+                    onRetry: () {
+                      context
+                          .read<CommentsBloc>()
+                          .add(const CommentsRefreshed());
+                    },
                   );
                 }
 
@@ -82,6 +102,7 @@ class _CommentsPageState extends State<CommentsPage> {
             onSubmit: _submit,
           ),
         ],
+        ),
       ),
     );
   }

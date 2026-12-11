@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:utils/result/failure.dart' show Failure;
 
 import 'package:apps.news_reader/features/news_feed/domain/entities/article.dart';
 
@@ -13,6 +14,7 @@ class SearchState extends Equatable {
     this.hasMore = false,
     this.cursor,
     this.errorMessage,
+    this.failure,
   });
 
   final SearchStatus status;
@@ -23,6 +25,9 @@ class SearchState extends Equatable {
   final String? cursor;
   final String? errorMessage;
 
+  /// 화면에 보여 줄 실패. 상태 비교(props)에는 포함하지 않는다.
+  final Failure? failure;
+
   SearchState copyWith({
     SearchStatus? status,
     List<Article>? articles,
@@ -31,6 +36,7 @@ class SearchState extends Equatable {
     bool? hasMore,
     String? Function()? cursor,
     String? Function()? errorMessage,
+    Failure? Function()? failure,
   }) {
     return SearchState(
       status: status ?? this.status,
@@ -40,6 +46,7 @@ class SearchState extends Equatable {
       hasMore: hasMore ?? this.hasMore,
       cursor: cursor != null ? cursor() : this.cursor,
       errorMessage: errorMessage != null ? errorMessage() : this.errorMessage,
+      failure: failure != null ? failure() : this.failure,
     );
   }
 

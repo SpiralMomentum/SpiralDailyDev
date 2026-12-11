@@ -79,11 +79,13 @@ class ArticleDetailBloc extends Bloc<ArticleDetailEvent, ArticleDetailState> {
           status: ArticleDetailStatus.loaded,
           article: article,
           errorMessage: () => null,
+          failure: () => null,
         ));
       case ErrorResult(failure: final failure):
         emit(state.copyWith(
           status: ArticleDetailStatus.error,
           errorMessage: () => failure.message,
+          failure: () => failure,
         ));
     }
   }
