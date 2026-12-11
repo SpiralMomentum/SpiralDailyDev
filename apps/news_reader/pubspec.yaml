@@ -30,11 +30,11 @@ dependencies:
     path: ../../packages/ui_components
 
   # State management
-  flutter_bloc: ^8.1.1
-  equatable: ^2.0.3
+  flutter_bloc: ^8.1.6
+  equatable: ^2.0.5
 
   # DI
-  get_it: ^7.6.4
+  get_it: ^7.6.7
 
   # Routing
   go_router: ^12.1.1
@@ -66,8 +66,8 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^2.0.0
-  mocktail: ^1.0.0
-  bloc_test: ^9.1.0
+  mocktail: ^1.0.4
+  bloc_test: ^9.1.7
   json_serializable: ^6.6.0
   sqflite_common_ffi: ^2.3.0
 
