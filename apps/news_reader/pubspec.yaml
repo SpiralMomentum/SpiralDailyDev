@@ -18,6 +18,8 @@ dependencies:
     path: ../../packages/utils
   networking:
     path: ../../packages/networking
+  app_bootstrap:
+    path: ../../packages/app_bootstrap
   app_logging:
     path: ../../packages/app_logging
   app_analytics:

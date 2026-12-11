@@ -36,6 +36,8 @@ dependencies:
     path: ../../packages/world_map_widget
   utils:
     path: ../../packages/utils
+  app_bootstrap:
+    path: ../../packages/app_bootstrap
   app_logging:
     path: ../../packages/app_logging
   app_analytics:

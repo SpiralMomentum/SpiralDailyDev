@@ -1,0 +1,19 @@
+name: app_bootstrap
+description: Shared app startup (error zone, Flutter error hook, log outputs) for Spiral apps.
+version: 0.0.1
+publish_to: none
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+  flutter: '>=3.19.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  app_logging:
+    path: ../app_logging
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
