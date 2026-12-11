@@ -160,6 +160,7 @@ void main() {
       );
 
       expect(controller.state.errorMessage, '서버 오류 발생');
+      expect(controller.state.failure, isNotNull);
       expect(controller.state.isLoading, isFalse);
       expect(controller.state.timeline, isEmpty);
     });

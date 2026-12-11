@@ -1,4 +1,5 @@
 import 'package:app_analytics/app_analytics.dart';
+import 'package:app_error/app_error.dart';
 import 'package:flutter/material.dart';
 
 import 'package:film_archive/features/movie_timeline/domain/entities/movie_sort_option.dart';
@@ -235,11 +236,9 @@ class _TimelineBody extends StatelessWidget {
     if (state.isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (state.errorMessage != null) {
-      return _ErrorState(
-        message: state.errorMessage!,
-        onRetry: onRetry,
-      );
+    final failure = state.failure;
+    if (failure != null) {
+      return ErrorView(failure: failure, onRetry: onRetry);
     }
     if (state.timeline.isEmpty) {
       return const _EmptyTimelineState();
@@ -400,36 +399,6 @@ class _EmptyTimelineState extends StatelessWidget {
             '연도를 선택해 타임라인을 만들어보세요.',
             style: theme.textTheme.bodyLarge,
             textAlign: TextAlign.center,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ErrorState extends StatelessWidget {
-  const _ErrorState({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            message,
-            style: theme.textTheme.bodyLarge,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 12),
-          ElevatedButton.icon(
-            onPressed: onRetry,
-            icon: const Icon(Icons.refresh, semanticLabel: '다시 시도'),
-            label: const Text('다시 시도'),
           ),
         ],
       ),

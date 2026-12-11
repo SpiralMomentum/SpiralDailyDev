@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:utils/utils.dart' show UnexpectedFailure;
 import 'package:world_map_widget/world_map_widget.dart';
 
 import 'package:world_of_beast/features/monsters/domain/entities/monster.dart';
@@ -173,7 +174,7 @@ class _WorldOfBeastsHomePageState extends State<WorldOfBeastsHomePage> {
     if (_viewModel.errorMessage != null) {
       return MonsterErrorState(
         key: const ValueKey('monsterErrorState'),
-        message: _viewModel.errorMessage!,
+        failure: _viewModel.failure ?? const UnexpectedFailure(),
         onRetry: _viewModel.retry,
       );
     }

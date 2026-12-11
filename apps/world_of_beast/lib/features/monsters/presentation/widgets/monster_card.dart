@@ -1,4 +1,6 @@
+import 'package:app_error/app_error.dart';
 import 'package:flutter/material.dart';
+import 'package:utils/utils.dart' show Failure;
 
 import 'package:world_of_beast/features/monsters/domain/entities/monster.dart';
 import 'package:world_of_beast/features/monsters/presentation/viewmodels/monster_favorites_controller.dart';
@@ -148,33 +150,23 @@ class MonsterEmptyState extends StatelessWidget {
   }
 }
 
-/// 오류 발생 시 재시도 버튼과 함께 표시하는 위젯.
+/// 오류 발생 시 실패 종류에 맞는 안내와 재시도 버튼을 표시하는 위젯.
 class MonsterErrorState extends StatelessWidget {
   const MonsterErrorState({
     super.key,
-    required this.message,
+    required this.failure,
     required this.onRetry,
   });
 
-  final String message;
+  final Failure failure;
   final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyLarge,
-          ),
-          const SizedBox(height: 16),
-          ElevatedButton(onPressed: onRetry, child: const Text('Retry')),
-        ],
-      ),
+    return ErrorView(
+      failure: failure,
+      onRetry: onRetry,
+      messages: FailureMessages.en,
     );
   }
 }

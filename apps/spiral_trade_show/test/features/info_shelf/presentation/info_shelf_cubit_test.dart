@@ -79,6 +79,9 @@ void main() {
             info: [],
           ),
         ],
+        verify: (cubit) {
+          expect(cubit.state.failure, isA<NetworkFailure>());
+        },
       );
     });
 

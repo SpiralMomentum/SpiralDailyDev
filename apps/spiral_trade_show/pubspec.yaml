@@ -36,6 +36,8 @@ dependencies:
   intl: ^0.20.0
   ui_components:
     path: ../../packages/ui_components
+  app_error:
+    path: ../../packages/app_error
   app_analytics:
     path: ../../packages/app_analytics
   app_bootstrap:

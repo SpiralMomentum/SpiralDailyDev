@@ -1,4 +1,6 @@
+import 'package:app_error/app_error.dart';
 import 'package:flutter/material.dart';
+import 'package:networking/networking.dart' as net;
 
 import 'package:utils/utils.dart';
 
@@ -48,16 +50,14 @@ class _MovieDetailPageState extends State<MovieDetailPage> {
           }
           final result = snapshot.data;
           if (result == null) {
-            return _ErrorState(
-              message: '해당 영화 정보를 찾을 수 없습니다.',
-              onRetry: _retry,
+            return const ErrorView(
+              failure: net.NetworkFailure(type: net.NetworkFailureType.notFound),
             );
           }
           return result.when(
             success: (detail) => _MovieDetailBody(detail: detail),
-            error: (failure) => _ErrorState(
-              message: failure.message ??
-                  '영화 정보를 불러올 수 없습니다.\n네트워크 상태를 확인 후 다시 시도해주세요.',
+            error: (failure) => ErrorView(
+              failure: failure,
               onRetry: _retry,
             ),
           );
@@ -143,36 +143,6 @@ class _InfoRow extends StatelessWidget {
               value,
               style: theme.textTheme.bodyMedium,
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ErrorState extends StatelessWidget {
-  const _ErrorState({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            message,
-            style: theme.textTheme.bodyLarge,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 12),
-          ElevatedButton.icon(
-            onPressed: onRetry,
-            icon: const Icon(Icons.refresh),
-            label: const Text('다시 시도'),
           ),
         ],
       ),

@@ -29,6 +29,7 @@ class InfoShelfCubit extends Cubit<InfoShelfState> {
           state.copyWith(
             status: InfoShelfStatus.success,
             info: infoList,
+            failure: () => null,
           ),
         );
         _analyticsTracker?.trackEvent(
@@ -36,9 +37,10 @@ class InfoShelfCubit extends Cubit<InfoShelfState> {
           {'count': infoList.length},
         );
       },
-      error: (_) => emit(
+      error: (failure) => emit(
         state.copyWith(
           status: InfoShelfStatus.failure,
+          failure: () => failure,
         ),
       ),
     );
@@ -55,6 +57,7 @@ class InfoShelfCubit extends Cubit<InfoShelfState> {
           state.copyWith(
             status: InfoShelfStatus.success,
             info: infoList,
+            failure: () => null,
           ),
         );
         _analyticsTracker?.trackEvent(
@@ -62,9 +65,10 @@ class InfoShelfCubit extends Cubit<InfoShelfState> {
           {'count': infoList.length},
         );
       },
-      error: (_) => emit(
+      error: (failure) => emit(
         state.copyWith(
           status: InfoShelfStatus.failure,
+          failure: () => failure,
         ),
       ),
     );

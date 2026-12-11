@@ -1,3 +1,4 @@
+import 'package:app_error/app_error.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:spiral_trade_show/features/info_shelf/presentation/info_shelf_cubit.dart';
@@ -74,9 +75,21 @@ class MainShelfPage extends StatelessWidget {
               separatorBuilder: (_, __) => const SizedBox(height: 30),
               itemCount: 3,
             );
-          } else {
-            return const SizedBox.shrink();
           }
+          final failure = state.failure;
+          if (state.status.isFailure && failure != null) {
+            return ErrorView(
+              failure: failure,
+              onRetry: () => infoShelfCubit.initialLoadInfoList(),
+            );
+          }
+          if (state.status.isSuccess) {
+            return const EmptyView(
+              icon: Icons.event_busy,
+              message: '표시할 전시 정보가 없습니다.',
+            );
+          }
+          return const Center(child: CircularProgressIndicator());
         },
       ),
     );

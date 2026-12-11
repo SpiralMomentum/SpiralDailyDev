@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:utils/utils.dart' show UnexpectedFailure;
 
 import 'package:world_of_beast/features/monsters/domain/entities/monster.dart';
 import 'package:world_of_beast/features/monsters/presentation/viewmodels/monster_favorites_controller.dart';
@@ -34,7 +35,7 @@ class FavoritesPage extends StatelessWidget {
           }
           if (viewModel.errorMessage != null) {
             return MonsterErrorState(
-              message: viewModel.errorMessage!,
+              failure: viewModel.failure ?? const UnexpectedFailure(),
               onRetry: viewModel.retry,
             );
           }

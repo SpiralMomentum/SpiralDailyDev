@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:utils/utils.dart' show Failure;
 
 import 'package:world_of_beast/core/analytics/analytics_events.dart';
 import 'package:app_analytics/app_analytics.dart';
@@ -27,6 +28,7 @@ class MonsterListViewModel extends ChangeNotifier {
 
   bool _isLoading = false;
   String? _errorMessage;
+  Failure? _failure;
   ViewMode _viewMode = ViewMode.list;
   List<Monster> _allMonsters = const [];
   List<Monster> _visibleMonsters = const [];
@@ -34,6 +36,9 @@ class MonsterListViewModel extends ChangeNotifier {
 
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
+
+  /// 마지막 로드 실패. 화면은 이 값의 타입으로 안내 문구와 재시도 여부를 정한다.
+  Failure? get failure => _failure;
   ViewMode get viewMode => _viewMode;
   List<Monster> get allMonsters => _allMonsters;
   List<Monster> get visibleMonsters => _visibleMonsters;
@@ -48,6 +53,7 @@ class MonsterListViewModel extends ChangeNotifier {
   Future<void> loadMonsters() async {
     _isLoading = true;
     _errorMessage = null;
+    _failure = null;
     notifyListeners();
     final result = await _getMonsters();
     result.when(
@@ -60,6 +66,7 @@ class MonsterListViewModel extends ChangeNotifier {
       },
       error: (failure) {
         _errorMessage = failure.message ?? 'Failed to load monsters. Please try again.';
+        _failure = failure;
         _allMonsters = const [];
         _visibleMonsters = const [];
         _availableCountries = const <String>{};
