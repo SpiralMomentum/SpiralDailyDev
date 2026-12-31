@@ -7,10 +7,10 @@ export interface DifficultyRule {
 }
 
 export const DIFFICULTY_RULES: Record<DifficultyLevel, DifficultyRule> = {
-  1: { timeLimitMs: 180_000, maxMistakes: 5, minAnswerMs: 300 },
-  2: { timeLimitMs: 150_000, maxMistakes: 4, minAnswerMs: 300 },
-  3: { timeLimitMs: 120_000, maxMistakes: 3, minAnswerMs: 300 },
-  4: { timeLimitMs: 90_000, maxMistakes: 3, minAnswerMs: 300 },
+  1: { timeLimitMs: 60_000, maxMistakes: 5, minAnswerMs: 300 },
+  2: { timeLimitMs: 60_000, maxMistakes: 4, minAnswerMs: 300 },
+  3: { timeLimitMs: 60_000, maxMistakes: 3, minAnswerMs: 300 },
+  4: { timeLimitMs: 60_000, maxMistakes: 3, minAnswerMs: 300 },
   5: { timeLimitMs: 60_000, maxMistakes: 2, minAnswerMs: 300 },
 };
 

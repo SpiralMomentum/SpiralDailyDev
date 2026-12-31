@@ -121,7 +121,7 @@ describe('scoreRun', () => {
     expect(badIndex).toMatchObject({ valid: false, reason: 'order', score: 0, correct: 2 });
     const fast = scoreRun(42, 2, log.map((e, i) => ({ ...e, atMs: (i + 1) * 100 })));
     expect(fast).toMatchObject({ valid: false, reason: 'tooFast', score: 0 });
-    const over = scoreRun(42, 2, [...log, { index: 6, answer: [], atMs: 150_000 }]);
+    const over = scoreRun(42, 2, [...log, { index: 6, answer: [], atMs: 60_000 }]);
     expect(over).toMatchObject({ valid: false, reason: 'overTime', score: 0 });
     expect(scoreRun(42, 2, 'x' as never)).toMatchObject({ valid: false, reason: 'malformed', score: 0 });
   });
@@ -185,6 +185,6 @@ describe('scoreRun', () => {
     expect(scoreRun(42, 1, [])).toEqual({ valid: true, score: 0, correct: 0, mistakes: 0 });
   });
   it('제한 시간 상수가 시험 전제와 맞다', () => {
-    expect(DIFFICULTY_RULES[2].timeLimitMs).toBe(150_000);
+    expect(DIFFICULTY_RULES[2].timeLimitMs).toBe(60_000);
   });
 });

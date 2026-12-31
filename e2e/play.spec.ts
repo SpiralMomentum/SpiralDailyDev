@@ -66,7 +66,7 @@ test('ko: 난이도 1 선택 → 3문제 정답 → 시간 종료 → 결과', a
   await page.goto(`/ko/games/brain-puzzle/play?level=1&seed=${seed}`);
   await waitUntilTicking(page);
   await solveNumberOrder(page, seed, 1, 3);
-  await page.clock.fastForward(180_001);
+  await page.clock.fastForward(60_001);
   await expect(page.getByTestId('result-score')).toHaveText('3');
   await expect(page.getByTestId('result-best')).toHaveText('3');
   const stored = await page.evaluate(() => localStorage.getItem('mgp.v1'));
@@ -78,7 +78,7 @@ for (const locale of ['en', 'zh'] as const) {
     await page.clock.install();
     await page.goto(`/${locale}/games/brain-puzzle/play?level=1&seed=${findNumberOrderSeed(1)}`);
     await waitUntilTicking(page);
-    await page.clock.fastForward(180_001);
+    await page.clock.fastForward(60_001);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(RESULT_TITLE[locale]);
     await expect(page.getByTestId('result-score')).toHaveText('0');
   });
