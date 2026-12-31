@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { STORE_KEY, getBrowserStorage, loadLocal, recordBest, saveLocal } from '@/lib/localStore';
 
 describe('localStore', () => {
@@ -99,5 +99,25 @@ describe('localStore', () => {
     } finally {
       Object.defineProperty(window, 'localStorage', orig);
     }
+  });
+
+  it('비정규 키("03")는 버린다', () => {
+    localStorage.setItem(STORE_KEY, '{"version":1,"anonId":"a","bestByLevel":{"03":9,"3":7}}');
+    expect(loadLocal(localStorage).bestByLevel).toEqual({ 3: 7 });
+  });
+
+  describe('crypto.randomUUID가 없을 때', () => {
+    const v4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('getRandomValues로 v4 id를 만든다', () => {
+      vi.stubGlobal('crypto', { getRandomValues: crypto.getRandomValues.bind(crypto) });
+      expect(loadLocal(null).anonId).toMatch(v4);
+    });
+
+    it('randomUUID가 undefined여도 던지지 않는다', () => {
+      vi.stubGlobal('crypto', { ...{}, randomUUID: undefined, getRandomValues: undefined });
+      expect(loadLocal(null).anonId).toMatch(v4);
+    });
   });
 });

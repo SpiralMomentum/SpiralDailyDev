@@ -13,10 +13,33 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function hexToUuidV4(bytes: ArrayLike<number>): string {
+  const b = Array.from(bytes, (n) => n & 0xff);
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const hex = b.map((n) => n.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+// 비보안 컨텍스트(http LAN)에서는 crypto.randomUUID가 없으므로 단계적으로 대체한다.
+function generateId(): string {
+  try {
+    if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  } catch {
+    // 다음 방법으로 넘어간다.
+  }
+  try {
+    return hexToUuidV4(crypto.getRandomValues(new Uint8Array(16)));
+  } catch {
+    // 다음 방법으로 넘어간다.
+  }
+  return hexToUuidV4(Array.from({ length: 16 }, () => Math.floor(Math.random() * 256)));
+}
+
 function createDefault(anonId?: string): LocalData {
   return {
     version: 1,
-    anonId: anonId ?? crypto.randomUUID(),
+    anonId: anonId ?? generateId(),
     bestByLevel: {},
     nickname: null,
   };
@@ -29,7 +52,7 @@ function parseLocal(raw: unknown): LocalData {
   if (isRecord(raw.bestByLevel)) {
     for (const [key, score] of Object.entries(raw.bestByLevel)) {
       const level = Number(key);
-      if (isDifficultyLevel(level) && typeof score === 'number' && Number.isFinite(score) && score >= 0) {
+      if (String(level) === key && isDifficultyLevel(level) && typeof score === 'number' && Number.isFinite(score) && score >= 0) {
         data.bestByLevel[level] = score;
       }
     }
