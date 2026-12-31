@@ -1,0 +1,20 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import type { DifficultyLevel } from '@/game/difficulty';
+import { PlayScreen } from './PlayScreen';
+
+function newSeed(): number {
+  return crypto.getRandomValues(new Uint32Array(1))[0];
+}
+
+/** seed는 클라이언트에서만 만든다(서버 렌더와 하이드레이션 불일치 방지). 계획 2에서 서버 발급으로 교체. */
+export function PlayClient({ level }: { level: DifficultyLevel }) {
+  const [seed, setSeed] = useState<number | null>(null);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSeed(newSeed());
+  }, []);
+  if (seed === null) return null;
+  return <PlayScreen key={seed} level={level} seed={seed} onRetry={() => setSeed(newSeed())} />;
+}

@@ -4,9 +4,27 @@
     "brainPuzzleTitle": "Brain Puzzle"
   },
   "Game": {
-    "start": "Start"
+    "start": "Start",
+    "intro": "A short brain workout with numbers, memory and shapes. Pick a level to begin.",
+    "selectLevel": "Choose a level",
+    "level": "Level {level}",
+    "timeLimit": "Time limit: {seconds} s",
+    "maxMistakes": "Mistakes allowed: {count}",
+    "timeLeft": "Time left",
+    "timeValue": "{seconds} s",
+    "lives": "Chances left",
+    "correctCount": "Correct",
+    "correct": "Correct",
+    "wrong": "Wrong"
   },
   "Result": {
-    "title": "Result"
+    "title": "Result",
+    "score": "Score",
+    "reasonTime": "Time is up",
+    "reasonMistakes": "You used all your chances",
+    "best": "Best for this level",
+    "newRecord": "New record",
+    "retry": "Play again",
+    "changeLevel": "Change level"
   }
 }

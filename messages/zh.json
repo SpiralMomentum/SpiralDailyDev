@@ -4,9 +4,27 @@
     "brainPuzzleTitle": "脑力拼图"
   },
   "Game": {
-    "start": "开始"
+    "start": "开始",
+    "intro": "围绕数字、记忆和图形的简短脑力练习。请选择难度开始。",
+    "selectLevel": "选择难度",
+    "level": "难度 {level}",
+    "timeLimit": "时间限制 {seconds} 秒",
+    "maxMistakes": "允许失误 {count} 次",
+    "timeLeft": "剩余时间",
+    "timeValue": "{seconds} 秒",
+    "lives": "剩余机会",
+    "correctCount": "答对数",
+    "correct": "正确",
+    "wrong": "错误"
   },
   "Result": {
-    "title": "结果"
+    "title": "结果",
+    "score": "得分",
+    "reasonTime": "时间到了",
+    "reasonMistakes": "机会已用完",
+    "best": "该难度最高纪录",
+    "newRecord": "新纪录",
+    "retry": "再来一次",
+    "changeLevel": "更换难度"
   }
 }

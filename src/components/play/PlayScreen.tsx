@@ -1,0 +1,117 @@
+'use client';
+
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { DIFFICULTY_RULES, type DifficultyLevel } from '@/game/difficulty';
+import { checkAnswer } from '@/game/puzzles/registry';
+import { initRun, runReducer } from '@/game/run';
+import { getBrowserStorage, loadLocal, recordBest, saveLocal } from '@/lib/localStore';
+import { PuzzleView } from '@/components/puzzles/PuzzleView';
+import { Hud } from './Hud';
+import { ResultView } from './ResultView';
+
+const TICK_MS = 250;
+const FEEDBACK_MS = 400;
+
+export interface PlayScreenProps {
+  level: DifficultyLevel;
+  seed: number;
+  /** 테스트에서 주입한다. 기본값은 performance.now. */
+  now?: () => number;
+  onRetry?: () => void;
+}
+
+const defaultNow = () => performance.now();
+
+export function PlayScreen({ level, seed, now = defaultNow, onRetry }: PlayScreenProps) {
+  const t = useTranslations('Game');
+  const [state, dispatch] = useReducer(runReducer, undefined, () => initRun(seed, level));
+  const [feedback, setFeedback] = useState<'correct' | 'wrong' | null>(null);
+  const startRef = useRef<number | null>(null);
+  const [previousBest] = useState(() => loadLocal(getBrowserStorage()).bestByLevel[level]);
+
+  const elapsed = useCallback(() => {
+    if (startRef.current === null) startRef.current = now();
+    return now() - startRef.current;
+  }, [now]);
+
+  const ended = state.ended;
+
+  // 시간 흐름: 판이 끝나면 interval과 리스너를 모두 정리한다.
+  useEffect(() => {
+    if (ended) return;
+    elapsed(); // 시작 시각 확정
+    const tick = () => dispatch({ type: 'tick', atMs: elapsed() });
+    const id = setInterval(tick, TICK_MS);
+    const onVisible = () => {
+      if (document.visibilityState !== 'hidden') tick();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [ended, elapsed]);
+
+  // 피드백 0.4초 후 다음 문제로.
+  useEffect(() => {
+    if (!feedback || ended) return;
+    const id = setTimeout(() => setFeedback(null), FEEDBACK_MS);
+    return () => clearTimeout(id);
+  }, [feedback, ended]);
+
+  // 결과 직후 최고 기록 저장(멱등).
+  useEffect(() => {
+    if (!ended) return;
+    const storage = getBrowserStorage();
+    saveLocal(storage, recordBest(loadLocal(storage), level, state.correct));
+  }, [ended, level, state.correct]);
+
+  const onAnswer = (answer: unknown) => {
+    if (feedback || ended) return;
+    const atMs = elapsed();
+    setFeedback(checkAnswer(state.question, answer) ? 'correct' : 'wrong');
+    dispatch({ type: 'answer', answer, atMs });
+  };
+
+  if (ended) {
+    const score = state.correct;
+    return (
+      <main className="mx-auto w-full max-w-3xl p-4">
+        <ResultView
+          score={score}
+          reason={ended}
+          best={Math.max(previousBest ?? 0, score)}
+          isNewRecord={score > (previousBest ?? 0)}
+          onRetry={onRetry ?? (() => window.location.reload())}
+        />
+      </main>
+    );
+  }
+
+  const rule = DIFFICULTY_RULES[level];
+  return (
+    <main className="mx-auto w-full max-w-3xl p-4">
+      <Hud
+        remainingMs={rule.timeLimitMs - state.elapsedMs}
+        livesLeft={rule.maxMistakes - state.mistakes}
+        maxLives={rule.maxMistakes}
+        correct={state.correct}
+      />
+      {feedback ? (
+        <p
+          role="status"
+          className={`mx-auto flex aspect-square w-full max-w-[480px] items-center justify-center rounded-2xl border-4 text-5xl font-bold ${
+            feedback === 'correct'
+              ? 'border-emerald-800 text-emerald-800 dark:border-emerald-300 dark:text-emerald-300'
+              : 'border-red-700 text-red-700 dark:border-red-400 dark:text-red-400'
+          }`}
+        >
+          {t(feedback)}
+        </p>
+      ) : (
+        <PuzzleView key={state.index} question={state.question} onAnswer={onAnswer} />
+      )}
+    </main>
+  );
+}
