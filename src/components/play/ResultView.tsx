@@ -35,11 +35,11 @@ export function ResultView({ score, reason, previousLast, previousBest, onRetry 
         <p className="text-2xl font-bold text-good" data-testid="result-best">
           {t('newBest')}
         </p>
-      ) : (
+      ) : best > 0 ? (
         <p className="text-xl" data-testid="result-best">
           {t('bestIs', { best })}
         </p>
-      )}
+      ) : null}
       <button type="button" onClick={onRetry} className={`btn ${buttonClass}`}>
         {t('retry')}
       </button>

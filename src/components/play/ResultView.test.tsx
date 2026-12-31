@@ -43,6 +43,15 @@ describe('ResultView 최고 기록', () => {
     renderResult(12, undefined, 10);
     expect(screen.getByText('최고 기록이에요!')).toBeTruthy();
   });
+  it('첫 판이 0점이면 최고 기록 줄을 숨긴다', () => {
+    renderResult(0);
+    expect(screen.queryByTestId('result-best')).toBeNull();
+    expect(screen.queryByText(/최고 기록/)).toBeNull();
+  });
+  it('기록이 있는데 0점이면 최고 기록은 그대로 보인다', () => {
+    renderResult(0, undefined, 5);
+    expect(screen.getByText('최고 기록은 5문제예요')).toBeTruthy();
+  });
   it('점수는 N문제로 보인다', () => {
     renderResult(12);
     expect(screen.getByTestId('result-score').textContent).toBe('12문제');

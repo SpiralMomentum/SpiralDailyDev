@@ -24,7 +24,7 @@
     "howTo": {
       "numberOrder": "请从 1 开始依次点击",
       "memoryGridShow": "请仔细看看发光的格子",
-      "memoryGridRecall": "请点击你记住的格子",
+      "memoryGridRecall": "请点击您记住的格子",
       "shapeMatch": "请把相同的图形移到一起",
       "traceShape": "请沿着虚线一笔画完"
     }

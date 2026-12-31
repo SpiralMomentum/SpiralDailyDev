@@ -18,3 +18,11 @@ describe('메시지 파일', () => {
     for (const m of [ko, en, zh]) expect(Object.keys(m.Game.levelName)).toEqual(['1', '2', '3', '4', '5']);
   });
 });
+
+describe('zh 존칭', () => {
+  it('"你"를 쓰지 않고 존칭 "您"으로 통일한다', () => {
+    // '迷你'(mini)는 대명사가 아니므로 제외한다.
+    const all = JSON.stringify(zh).replaceAll('迷你', '');
+    expect(all).not.toMatch(/你/);
+  });
+});
