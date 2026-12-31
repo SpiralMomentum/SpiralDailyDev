@@ -41,5 +41,9 @@
     "newBest": "최고 기록이에요!",
     "retry": "한 번 더 하기",
     "changeLevel": "다른 난이도 고르기"
+  },
+  "Theme": {
+    "toLarge": "가 큰 글씨로 보기",
+    "toDefault": "기본 화면으로 보기"
   }
 }

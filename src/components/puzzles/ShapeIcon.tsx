@@ -22,11 +22,9 @@ export function ShapeIcon({ shape, outline = false, className }: ShapeIconProps)
   return (
     <svg
       viewBox="0 0 100 100"
-      className={className}
+      className={`${outline ? 'fill-none' : 'fill-current'} stroke-current ${className ?? ''}`}
       data-shape={shape}
       aria-hidden="true"
-      fill={outline ? 'none' : '#1d4ed8'}
-      stroke={outline ? '#334155' : '#0f172a'}
       strokeWidth={outline ? 4 : 3}
       strokeDasharray={outline ? '8 6' : undefined}
       strokeLinejoin="round"

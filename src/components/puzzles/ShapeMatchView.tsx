@@ -60,8 +60,8 @@ export function ShapeMatchView({ question, onAnswer }: PuzzleViewProps<ShapeMatc
               data-hit
               data-slot-id={s.id}
               data-filled={Boolean(filled)}
-              className={`flex size-16 items-center justify-center rounded-2xl border-4 sm:size-24 ${
-                filled ? 'border-emerald-700 bg-emerald-100' : 'border-dashed border-slate-700 bg-white'
+              className={`flex size-14 items-center justify-center sm:size-24 ${
+                filled ? 'slot-filled text-done-ink' : 'slot text-ink-soft'
               }`}
             >
               <ShapeIcon shape={s.shape} outline={!filled} className="size-10 sm:size-16" />
@@ -84,9 +84,9 @@ export function ShapeMatchView({ question, onAnswer }: PuzzleViewProps<ShapeMatc
                   ? { transform: `translate(${dragging.dx}px, ${dragging.dy}px)`, zIndex: 10 }
                   : undefined
               }
-              className={`flex size-16 touch-none items-center justify-center rounded-2xl border-4 select-none sm:size-24 ${
-                placed ? 'pointer-events-none border-emerald-700 bg-emerald-100 ring-4 ring-emerald-400' : 'cursor-grab border-slate-900 bg-white'
-              } ${dragging ? 'shadow-xl ring-4 ring-blue-300' : ''}`}
+              className={`tile flex size-14 touch-none items-center justify-center select-none sm:size-24 ${
+                placed ? 'tile-done pointer-events-none' : 'cursor-grab'
+              } ${dragging ? 'shadow-xl ring-4 ring-accent' : ''}`}
               onPointerDown={(e) => {
                 if (doneRef.current || placed || !e.isPrimary) return;
                 e.currentTarget.setPointerCapture?.(e.pointerId);

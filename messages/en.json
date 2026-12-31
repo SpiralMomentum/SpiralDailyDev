@@ -41,5 +41,9 @@
     "newBest": "That's your best!",
     "retry": "Play once more",
     "changeLevel": "Choose another level"
+  },
+  "Theme": {
+    "toLarge": "Larger text",
+    "toDefault": "Standard view"
   }
 }

@@ -10,10 +10,10 @@ export default function PortalPage({ params }: PageProps<'/[locale]'>) {
 
   return (
     <main className="mx-auto w-full max-w-3xl p-6">
-      <h1 className="mb-6 text-3xl font-bold">{t('title')}</h1>
+      <h1 className="mb-6 text-3xl font-bold text-ink-soft">{t('title')}</h1>
       <Link
         href={`/${locale}/games/brain-puzzle`}
-        className="flex min-h-12 items-center rounded-xl border-2 border-foreground p-4 text-xl font-semibold"
+        className="flex min-h-12 items-center card p-4 text-xl font-semibold"
       >
         {t('brainPuzzleTitle')}
       </Link>

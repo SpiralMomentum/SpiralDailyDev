@@ -41,5 +41,9 @@
     "newBest": "这是您的最高纪录！",
     "retry": "再来一次",
     "changeLevel": "选择其他难度"
+  },
+  "Theme": {
+    "toLarge": "大字体显示",
+    "toDefault": "标准显示"
   }
 }

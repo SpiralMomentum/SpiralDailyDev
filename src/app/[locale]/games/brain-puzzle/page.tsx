@@ -13,9 +13,9 @@ export default function BrainPuzzleIntroPage({ params }: PageProps<'/[locale]/ga
 
   return (
     <main className="mx-auto w-full max-w-3xl p-6">
-      <h1 className="mb-4 text-3xl font-bold">{t('introTitle')}</h1>
+      <h1 className="mb-4 text-3xl font-bold text-ink-soft">{t('introTitle')}</h1>
       <p className="mb-6 text-xl">{t('intro')}</p>
-      <h2 className="mb-3 text-2xl font-semibold">{t('selectLevel')}</h2>
+      <h2 className="mb-3 text-2xl font-semibold text-ink-soft">{t('selectLevel')}</h2>
       <ul className="flex flex-col gap-3">
         {LEVELS.map((level) => {
           const rule = DIFFICULTY_RULES[level];
@@ -23,7 +23,7 @@ export default function BrainPuzzleIntroPage({ params }: PageProps<'/[locale]/ga
             <li key={level}>
               <Link
                 href={`/${locale}/games/brain-puzzle/play?level=${level}`}
-                className="flex min-h-12 flex-col gap-1 rounded-xl border-2 border-foreground p-4"
+                className="flex min-h-12 flex-col gap-1 card p-4"
               >
                 <span className="text-xl font-semibold">{t(`levelName.${level}`)}</span>
                 <span>{t('maxMistakes', { count: rule.maxMistakes })}</span>

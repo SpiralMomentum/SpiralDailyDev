@@ -50,8 +50,8 @@ export function MemoryGridView({
             data-hit
             data-cell={cell}
             data-lit={lit}
-            className={`min-h-12 min-w-12 touch-none rounded-xl border-4 select-none ${
-              lit ? 'border-slate-900 bg-amber-300 ring-4 ring-amber-600' : 'border-slate-500 bg-white'
+            className={`tile relative min-h-12 min-w-12 touch-none select-none ${
+              lit ? (showing ? 'tile-lit' : 'tile-done') : ''
             }`}
             {...tapProps(() => pick(cell))}
           />

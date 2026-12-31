@@ -68,6 +68,8 @@ describe('NumberOrderView', () => {
     expect(tile(container, 1).className).not.toMatch(/opacity/);
     expect(tile(container, 1).dataset.pressed).toBe('true');
     expect(tile(container, 1).className).not.toBe(before);
+    expect(tile(container, 1).className).toMatch(/\btile-done\b/);
+    expect(tile(container, 2).className).not.toMatch(/\btile-done\b/);
   });
 
   it('손가락이 타일 밖으로 미끄러져 놓으면 탭으로 세지 않는다', () => {
@@ -378,7 +380,7 @@ describe('공통', () => {
   });
 
   it('모든 터치 요소(data-hit)에 48px 이상 크기 클래스가 있다', () => {
-    const big = /\b(size-(1[2-9]|[2-9]\d)|min-h-12|aspect-square)\b/;
+    const big = /\b(size-(1[2-9]|[2-9]\d)|min-h-12|aspect-square|tile-size)\b/;
     for (const question of [numberQ, memQ, matchQ, traceQ]) {
       const { container } = render(<PuzzleView question={question} onAnswer={() => {}} />);
       const hits = container.querySelectorAll('[data-hit]');

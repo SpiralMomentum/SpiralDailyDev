@@ -49,7 +49,7 @@ export function TraceShapeView({ question, onAnswer }: PuzzleViewProps<TraceShap
       ref={areaRef}
       data-hit
       data-trace-area
-      className="relative mx-auto aspect-square w-full max-w-[480px] touch-none rounded-2xl border-2 border-slate-300 bg-white select-none"
+      className="card board relative mx-auto aspect-square w-full max-w-[480px] touch-none select-none"
       onPointerDown={(e) => {
         if (doneRef.current || !e.isPrimary) return;
         e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -77,7 +77,7 @@ export function TraceShapeView({ question, onAnswer }: PuzzleViewProps<TraceShap
         <polygon
           points={question.path.map((p) => p.join(',')).join(' ')}
           fill="none"
-          stroke="#334155"
+          className="stroke-ink-soft"
           strokeWidth={4}
           strokeDasharray="10 8"
           strokeLinejoin="round"
@@ -87,7 +87,7 @@ export function TraceShapeView({ question, onAnswer }: PuzzleViewProps<TraceShap
           <polyline
             points={stroke.map((p) => p.join(',')).join(' ')}
             fill="none"
-            stroke="#1d4ed8"
+            className="stroke-accent"
             strokeWidth={6}
             strokeLinecap="round"
             strokeLinejoin="round"

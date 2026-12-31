@@ -82,7 +82,7 @@ export function PlayScreen({ level, seed, now = defaultNow, onRetry }: PlayScree
   if (ended) {
     const score = state.correct;
     return (
-      <main className="mx-auto w-full max-w-3xl p-4">
+      <main className="mx-auto w-full max-w-3xl px-4 pb-4 pt-1">
         <ResultView
           score={score}
           reason={ended}
@@ -103,22 +103,20 @@ export function PlayScreen({ level, seed, now = defaultNow, onRetry }: PlayScree
         : 'memoryGridShow'
       : q.kind;
   return (
-    <main className="mx-auto w-full max-w-3xl p-4">
+    <main className="mx-auto w-full max-w-3xl px-4 pb-4 pt-1">
       <Hud
         remainingMs={rule.timeLimitMs - state.elapsedMs}
         livesLeft={rule.maxMistakes - state.mistakes}
         correct={state.correct}
       />
-      <p className="mb-3 text-center text-xl font-semibold text-slate-900 dark:text-slate-100">
+      <p data-testid="how-to" className="mb-2 text-center text-xl font-semibold text-ink-soft">
         {t(`howTo.${howTo}`)}
       </p>
       {feedback ? (
         <p
           role="status"
-          className={`mx-auto flex aspect-square w-full max-w-[480px] items-center justify-center rounded-2xl border-4 text-5xl font-bold ${
-            feedback === 'correct'
-              ? 'border-emerald-800 text-emerald-800 dark:border-emerald-300 dark:text-emerald-300'
-              : 'border-red-700 text-red-700 dark:border-red-400 dark:text-red-400'
+          className={`card mx-auto flex aspect-square w-full max-w-[480px] items-center justify-center border-4 border-current text-5xl font-bold ${
+            feedback === 'correct' ? 'text-good' : 'text-bad'
           }`}
         >
           {t(feedback)}
