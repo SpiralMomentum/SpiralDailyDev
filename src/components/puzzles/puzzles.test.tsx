@@ -143,9 +143,9 @@ function setupMatch(onAnswer: (a: unknown) => void) {
   const item = (id: string) => r.container.querySelector<HTMLElement>(`[data-item-id="${id}"]`)!;
   const dragTo = (id: string, x: number, y: number) => {
     const el = item(id);
-    fireEvent.pointerDown(el, { clientX: 150, clientY: 300, pointerId: 1 });
-    fireEvent.pointerMove(el, { clientX: x, clientY: y, pointerId: 1 });
-    fireEvent.pointerUp(el, { clientX: x, clientY: y, pointerId: 1 });
+    fireEvent.pointerDown(el, { clientX: 150, clientY: 300, pointerId: 1, isPrimary: true });
+    fireEvent.pointerMove(el, { clientX: x, clientY: y, pointerId: 1, isPrimary: true });
+    fireEvent.pointerUp(el, { clientX: x, clientY: y, pointerId: 1, isPrimary: true });
   };
   return { ...r, item, dragTo };
 }
@@ -218,11 +218,11 @@ describe('TraceShapeView', () => {
       }
     }
     const last = pts.length - 1;
-    fireEvent.pointerDown(area, { ...toClient(pts[0]), pointerId: 1 });
-    pts.slice(1, last).forEach((p) => fireEvent.pointerMove(area, { ...toClient(p), pointerId: 1 }));
+    fireEvent.pointerDown(area, { ...toClient(pts[0]), pointerId: 1, isPrimary: true });
+    pts.slice(1, last).forEach((p) => fireEvent.pointerMove(area, { ...toClient(p), pointerId: 1, isPrimary: true }));
     expect(onAnswer).not.toHaveBeenCalled();
-    fireEvent.pointerUp(area, { ...toClient(pts[last]), pointerId: 1 });
-    fireEvent.pointerUp(area, { ...toClient(pts[last]), pointerId: 1 });
+    fireEvent.pointerUp(area, { ...toClient(pts[last]), pointerId: 1, isPrimary: true });
+    fireEvent.pointerUp(area, { ...toClient(pts[last]), pointerId: 1, isPrimary: true });
 
     expect(onAnswer).toHaveBeenCalledTimes(1);
     const answer = onAnswer.mock.calls[0][0] as [number, number][];
@@ -230,6 +230,66 @@ describe('TraceShapeView', () => {
     expect(answer[0]).toEqual([0.2, 0.2]);
     expect(answer.every(([x, y]) => x === Math.round(x * 1000) / 1000 && y === Math.round(y * 1000) / 1000)).toBe(true);
     expect(checkAnswer(traceQ, answer)).toBe(true);
+  });
+
+  it('짧게 한 번 탭하면(점 2개) 제출하지 않고 획을 지운다', () => {
+    const onAnswer = vi.fn();
+    const { container } = render(<TraceShapeView question={traceQ} onAnswer={onAnswer} />);
+    const area = container.querySelector<HTMLElement>('[data-trace-area]')!;
+    area.getBoundingClientRect = () => rect(0, 0, 400, 400);
+    fireEvent.pointerDown(area, { clientX: 100, clientY: 100, pointerId: 1, isPrimary: true });
+    fireEvent.pointerUp(area, { clientX: 100, clientY: 100, pointerId: 1, isPrimary: true });
+    expect(onAnswer).not.toHaveBeenCalled();
+    expect(container.querySelector('polyline')).toBeNull();
+  });
+
+  it('점은 많아도 경로가 너무 짧으면 제출하지 않고, 이어서 다시 그리면 제출된다', () => {
+    const onAnswer = vi.fn();
+    const { container } = render(<TraceShapeView question={traceQ} onAnswer={onAnswer} />);
+    const area = container.querySelector<HTMLElement>('[data-trace-area]')!;
+    area.getBoundingClientRect = () => rect(0, 0, 400, 400);
+    const ev = (x: number, y: number) => ({ clientX: x, clientY: y, pointerId: 1, isPrimary: true });
+    fireEvent.pointerDown(area, ev(100, 100));
+    for (let i = 0; i < 40; i++) fireEvent.pointerMove(area, ev(100 + i * 0.1, 100));
+    fireEvent.pointerUp(area, ev(104, 100));
+    expect(onAnswer).not.toHaveBeenCalled();
+    fireEvent.pointerDown(area, ev(40, 40));
+    for (let i = 1; i < 60; i++) fireEvent.pointerMove(area, ev(40 + i * 5, 40));
+    fireEvent.pointerUp(area, ev(340, 40));
+    expect(onAnswer).toHaveBeenCalledTimes(1);
+    expect((onAnswer.mock.calls[0][0] as unknown[]).length).toBe(61);
+  });
+
+  it('getCoalescedEvents가 있으면 합쳐진 점들을 모두 모은다', () => {
+    const onAnswer = vi.fn();
+    const { container } = render(<TraceShapeView question={traceQ} onAnswer={onAnswer} />);
+    const area = container.querySelector<HTMLElement>('[data-trace-area]')!;
+    area.getBoundingClientRect = () => rect(0, 0, 400, 400);
+    fireEvent.pointerDown(area, { clientX: 0, clientY: 0, pointerId: 1, isPrimary: true });
+    const move = new MouseEvent('pointermove', { bubbles: true, clientX: 400, clientY: 0 });
+    Object.assign(move, {
+      pointerId: 1,
+      isPrimary: true,
+      getCoalescedEvents: () =>
+        Array.from({ length: 50 }, (_, i) => ({ clientX: (i + 1) * 8, clientY: 0 })),
+    });
+    act(() => {
+      area.dispatchEvent(move);
+    });
+    fireEvent.pointerUp(area, { clientX: 400, clientY: 0, pointerId: 1, isPrimary: true });
+    expect(onAnswer).toHaveBeenCalledTimes(1);
+    expect((onAnswer.mock.calls[0][0] as unknown[]).length).toBe(52); // down 1 + coalesced 50 + up 1
+  });
+
+  it('보조 포인터(두 번째 손가락)는 무시한다', () => {
+    const onAnswer = vi.fn();
+    const { container } = render(<TraceShapeView question={traceQ} onAnswer={onAnswer} />);
+    const area = container.querySelector<HTMLElement>('[data-trace-area]')!;
+    area.getBoundingClientRect = () => rect(0, 0, 400, 400);
+    fireEvent.pointerDown(area, { clientX: 0, clientY: 0, pointerId: 2, isPrimary: false });
+    for (let i = 1; i < 60; i++) fireEvent.pointerMove(area, { clientX: i * 6, clientY: 0, pointerId: 2, isPrimary: false });
+    fireEvent.pointerUp(area, { clientX: 360, clientY: 0, pointerId: 2, isPrimary: false });
+    expect(onAnswer).not.toHaveBeenCalled();
   });
 
   it('pointerdown 없이 움직이면 기록하지 않는다', () => {
