@@ -18,7 +18,6 @@ export function Hud({ remainingMs, livesLeft, correct }: HudProps) {
         </dd>
       </div>
       <div className="rounded-xl border-2 border-foreground p-2">
-        <dt className="sr-only">{t('lives')}</dt>
         <dd className="text-xl font-bold" data-testid="hud-lives">
           {t('livesLeft', { count: livesLeft })}
         </dd>
