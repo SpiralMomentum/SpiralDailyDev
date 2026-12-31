@@ -25,3 +25,15 @@ describe('rng', () => {
     expect(deriveSeed(42, 0)).not.toBe(deriveSeed(42, 1));
   });
 });
+
+describe('rng golden values (서버 재생과 비트 단위로 같아야 한다)', () => {
+  it('createRng(42)의 처음 3개 값', () => {
+    const r = createRng(42);
+    expect([r.next(), r.next(), r.next()]).toEqual([
+      0.6011037519201636, 0.44829055899754167, 0.8524657934904099,
+    ]);
+  });
+  it('deriveSeed(42, 0)', () => {
+    expect(deriveSeed(42, 0)).toBe(862081050);
+  });
+});
