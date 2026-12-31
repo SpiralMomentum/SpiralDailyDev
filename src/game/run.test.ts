@@ -130,10 +130,22 @@ describe('scoreRun', () => {
     const swapped = [log[0], { ...log[1], atMs: 500 }, log[2]];
     expect(scoreRun(42, 2, swapped).reason).toBe('order');
   });
-  it('tooFast는 3개 이상부터 (2개는 허용)', () => {
+  it('tooFast: 100ms 간격 2개는 허용, 3개는 거부, 정확히 300ms는 허용', () => {
     const { log } = playCorrect(42, 2, 6);
-    const twoFast = log.map((e, i) => ({ ...e, atMs: i < 2 ? 1000 + i * 100 : 5000 + i * 1000 }));
-    expect(scoreRun(42, 2, twoFast).valid).toBe(true);
+    const withAt = (times: number[]) => log.map((e, i) => ({ ...e, atMs: times[i] }));
+    expect(scoreRun(42, 2, withAt([100, 200, 1200, 2200, 3200, 4200])).valid).toBe(true);
+    expect(scoreRun(42, 2, withAt([100, 200, 300, 1300, 2300, 3300]))).toMatchObject({
+      valid: false,
+      reason: 'tooFast',
+    });
+    expect(scoreRun(42, 2, withAt([300, 600, 900, 1200, 1500, 1800])).valid).toBe(true);
+  });
+  it('희소 배열도 throw 없이 malformed', () => {
+    const { log } = playCorrect(42, 1, 2);
+    const sparse = [,] as never;
+    const mixed = [log[0], , log[1]] as never;
+    expect(scoreRun(42, 1, sparse)).toEqual({ valid: false, reason: 'malformed', score: 0, correct: 0, mistakes: 0 });
+    expect(scoreRun(42, 1, mixed)).toMatchObject({ valid: false, reason: 'malformed', score: 0 });
   });
   it('mistakes 도달 후 항목이 있으면 order', () => {
     const log: AnswerEntry[] = [

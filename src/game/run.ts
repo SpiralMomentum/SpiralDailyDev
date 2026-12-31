@@ -118,6 +118,14 @@ const isWellFormedEntry = (e: unknown): e is AnswerEntry => {
   );
 };
 
+/** every()는 희소 배열의 빈 칸을 건너뛰므로 인덱스로 직접 순회한다. */
+function allEntriesWellFormed(log: readonly unknown[]): boolean {
+  for (let i = 0; i < log.length; i++) {
+    if (!isWellFormedEntry(log[i])) return false;
+  }
+  return true;
+}
+
 /** 서버가 클라이언트 로그를 처음부터 재생해 점수를 다시 계산한다. 어떤 입력에도 던지지 않는다. */
 export function scoreRun(seed: number, level: DifficultyLevel, log: AnswerEntry[]): ScoreResult {
   if (
@@ -126,7 +134,7 @@ export function scoreRun(seed: number, level: DifficultyLevel, log: AnswerEntry[
     !isDifficultyLevel(level) ||
     !Array.isArray(log) ||
     log.length > MAX_LOG_ENTRIES ||
-    !log.every(isWellFormedEntry)
+    !allEntriesWellFormed(log)
   ) {
     return reject('malformed');
   }
