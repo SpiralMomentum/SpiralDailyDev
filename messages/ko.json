@@ -1,0 +1,12 @@
+{
+  "Portal": {
+    "title": "미니게임 포털",
+    "brainPuzzleTitle": "두뇌 퍼즐"
+  },
+  "Game": {
+    "start": "시작하기"
+  },
+  "Result": {
+    "title": "결과"
+  }
+}

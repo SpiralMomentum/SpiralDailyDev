@@ -1,0 +1,12 @@
+{
+  "Portal": {
+    "title": "Mini Game Portal",
+    "brainPuzzleTitle": "Brain Puzzle"
+  },
+  "Game": {
+    "start": "Start"
+  },
+  "Result": {
+    "title": "Result"
+  }
+}

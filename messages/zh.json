@@ -1,0 +1,12 @@
+{
+  "Portal": {
+    "title": "迷你游戏门户",
+    "brainPuzzleTitle": "脑力拼图"
+  },
+  "Game": {
+    "start": "开始"
+  },
+  "Result": {
+    "title": "结果"
+  }
+}
