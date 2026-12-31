@@ -4,12 +4,11 @@
     "brainPuzzleTitle": "脑力拼图"
   },
   "Game": {
-    "start": "开始",
     "intro": "围绕数字、记忆和图形的简短脑力练习。请选择难度开始。",
     "selectLevel": "选择难度",
     "level": "难度 {level}",
     "timeLimit": "时间限制 {seconds} 秒",
-    "maxMistakes": "允许失误 {count} 次",
+    "maxMistakes": "{count} 次机会",
     "timeLeft": "剩余时间",
     "timeValue": "{seconds} 秒",
     "lives": "剩余机会",

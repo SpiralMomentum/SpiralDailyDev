@@ -10,6 +10,7 @@ test('잘못된 level은 소개 페이지로 리다이렉트', async ({ page }) 
 
 test('소개에서 난이도를 고르면 플레이 화면', async ({ page }) => {
   await page.goto('/en/games/brain-puzzle');
+  await expect(page.getByRole('link', { name: /Level 5/ })).toContainText('2 chances');
   await page.getByRole('link', { name: /Level 5/ }).click();
   await expect(page).toHaveURL(/\/en\/games\/brain-puzzle\/play\?level=5$/);
   await expect(page.getByTestId('hud-correct')).toHaveText('0');
@@ -111,6 +112,18 @@ test.describe('320px 화면', () => {
         expect(b.h).toBeGreaterThanOrEqual(48);
         expect(b.y).toBeGreaterThanOrEqual(0);
         expect(b.y + b.h).toBeLessThanOrEqual(568);
+      }
+      for (let i = 0; i < boxes.length; i++) {
+        for (let j = i + 1; j < boxes.length; j++) {
+          const a = boxes[i];
+          const b = boxes[j];
+          // 숫자 타일은 원이라 중심 거리로, 나머지는 사각형 겹침으로 본다.
+          const overlap =
+            kind === 'numberOrder'
+              ? Math.hypot(a.x + a.w / 2 - (b.x + b.w / 2), a.y + a.h / 2 - (b.y + b.h / 2)) < Math.min(a.w, b.w) - 0.01
+              : a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+          expect(overlap, `hit ${i} and ${j} overlap`).toBe(false);
+        }
       }
       const scrollW = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(scrollW).toBeLessThanOrEqual(320);

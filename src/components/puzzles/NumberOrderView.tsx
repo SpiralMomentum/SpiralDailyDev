@@ -33,7 +33,7 @@ export function NumberOrderView({ question, onAnswer }: PuzzleViewProps<NumberOr
             data-value={t.value}
             data-pressed={isPressed}
             style={{ left: `${t.x * 100}%`, top: `${t.y * 100}%` }}
-            className={`absolute flex size-14 -translate-x-1/2 -translate-y-1/2 touch-none items-center justify-center rounded-full border-4 text-2xl font-bold select-none ${
+            className={`absolute flex size-12 sm:size-14 -translate-x-1/2 -translate-y-1/2 touch-none items-center justify-center rounded-full border-4 text-2xl font-bold select-none ${
               isPressed
                 ? 'border-emerald-950 bg-emerald-900 text-white ring-4 ring-emerald-400'
                 : 'border-slate-900 bg-white text-slate-900'

@@ -4,12 +4,11 @@
     "brainPuzzleTitle": "Brain Puzzle"
   },
   "Game": {
-    "start": "Start",
     "intro": "A short brain workout with numbers, memory and shapes. Pick a level to begin.",
     "selectLevel": "Choose a level",
     "level": "Level {level}",
     "timeLimit": "Time limit: {seconds} s",
-    "maxMistakes": "Mistakes allowed: {count}",
+    "maxMistakes": "{count} chances",
     "timeLeft": "Time left",
     "timeValue": "{seconds} s",
     "lives": "Chances left",

@@ -4,12 +4,11 @@
     "brainPuzzleTitle": "두뇌 퍼즐"
   },
   "Game": {
-    "start": "시작하기",
     "intro": "숫자, 기억, 모양을 다루는 짧은 두뇌 운동입니다. 난이도를 골라 시작하세요.",
     "selectLevel": "난이도 선택",
     "level": "난이도 {level}",
     "timeLimit": "제한 시간 {seconds}초",
-    "maxMistakes": "허용 실수 {count}회",
+    "maxMistakes": "기회 {count}번",
     "timeLeft": "남은 시간",
     "timeValue": "{seconds}초",
     "lives": "남은 기회",
