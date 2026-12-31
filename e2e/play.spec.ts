@@ -100,7 +100,7 @@ test.describe('320px 화면', () => {
       const boxes = await hits.evaluateAll((els) =>
         els.map((el) => {
           const r = el.getBoundingClientRect();
-          return { x: r.x, w: r.width, h: r.height };
+          return { x: r.x, y: r.y, w: r.width, h: r.height };
         }),
       );
       expect(boxes.length).toBeGreaterThan(0);
@@ -109,9 +109,43 @@ test.describe('320px 화면', () => {
         expect(b.x + b.w).toBeLessThanOrEqual(320);
         expect(b.w).toBeGreaterThanOrEqual(48);
         expect(b.h).toBeGreaterThanOrEqual(48);
+        expect(b.y).toBeGreaterThanOrEqual(0);
+        expect(b.y + b.h).toBeLessThanOrEqual(568);
       }
       const scrollW = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(scrollW).toBeLessThanOrEqual(320);
+    });
+  }
+});
+
+test.describe('320x460 짧은 화면의 모양 맞추기', () => {
+  test.use({ viewport: { width: 320, height: 460 } });
+
+  for (const level of [3, 5] as const) {
+    test(`레벨 ${level}: 칸과 도형이 모두 화면 안에 보인다`, async ({ page }) => {
+      let seed = 1;
+      while (kindAt(seed, level, 0) !== 'shapeMatch') {
+        if (++seed > 5000) throw new Error('shapeMatch seed not found');
+      }
+      await page.goto(`/ko/games/brain-puzzle/play?level=${level}&seed=${seed}`);
+      await expect(page.locator('[data-slot-id]').first()).toBeVisible();
+      const boxes = await page.locator('[data-hit]').evaluateAll((els) =>
+        els.map((el) => {
+          const r = el.getBoundingClientRect();
+          return { x: r.x, y: r.y, w: r.width, h: r.height };
+        }),
+      );
+      const q = generateQuestion(seed, level, 0);
+      if (q.kind !== 'shapeMatch') throw new Error('kind');
+      expect(boxes).toHaveLength(q.slots.length + q.items.length);
+      for (const b of boxes) {
+        expect(b.x).toBeGreaterThanOrEqual(0);
+        expect(b.x + b.w).toBeLessThanOrEqual(320);
+        expect(b.y).toBeGreaterThanOrEqual(0);
+        expect(b.y + b.h).toBeLessThanOrEqual(460);
+        expect(b.w).toBeGreaterThanOrEqual(48);
+        expect(b.h).toBeGreaterThanOrEqual(48);
+      }
     });
   }
 });

@@ -214,6 +214,22 @@ describe('ShapeMatchView', () => {
     expect(onAnswer).toHaveBeenCalledTimes(1);
   });
 
+  it('보조 포인터(두 번째 손가락)로는 드래그를 시작하거나 끝내지 못한다', () => {
+    const onAnswer = vi.fn();
+    const { item } = setupMatch(onAnswer);
+    const el = item('item-0');
+    fireEvent.pointerDown(el, { clientX: 150, clientY: 300, pointerId: 2, isPrimary: false });
+    fireEvent.pointerMove(el, { clientX: 250, clientY: 50, pointerId: 2, isPrimary: false });
+    fireEvent.pointerUp(el, { clientX: 250, clientY: 50, pointerId: 2, isPrimary: false });
+    expect(onAnswer).not.toHaveBeenCalled();
+    expect(el.dataset.placed).toBe('false');
+    // 주 포인터로 드래그 중 보조 포인터가 놓아도 드롭되지 않는다.
+    fireEvent.pointerDown(el, { clientX: 150, clientY: 300, pointerId: 1, isPrimary: true });
+    fireEvent.pointerUp(el, { clientX: 250, clientY: 50, pointerId: 2, isPrimary: false });
+    expect(el.dataset.placed).toBe('false');
+    expect(onAnswer).not.toHaveBeenCalled();
+  });
+
   it('slot 밖에 놓으면 아무 일도 없고 드래그 중 setPointerCapture 사용', () => {
     const onAnswer = vi.fn();
     const { item, dragTo } = setupMatch(onAnswer);
