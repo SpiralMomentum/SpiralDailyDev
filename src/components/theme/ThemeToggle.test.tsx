@@ -45,7 +45,7 @@ describe('ThemeToggle', () => {
 
   it('48px 이상 크기 클래스와 en/zh 문구', () => {
     renderToggle('en', en);
-    expect(screen.getByRole('button', { name: 'Larger text' }).className).toMatch(/min-h-12/);
+    expect(screen.getByRole('button', { name: 'Larger text' }).className).toMatch(/min-h-\[48px\]/);
     cleanup();
     renderToggle('zh', zh);
     expect(screen.getByRole('button').textContent).toBeTruthy();

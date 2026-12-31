@@ -50,8 +50,8 @@ export function ShapeMatchView({ question, onAnswer }: PuzzleViewProps<ShapeMatc
   };
 
   return (
-    <div ref={rootRef} className="mx-auto flex w-full max-w-[480px] flex-col gap-4 sm:gap-8">
-      <div className="flex flex-wrap justify-center gap-2 sm:gap-4">
+    <div ref={rootRef} className="board mx-auto flex w-full max-w-[480px] flex-col gap-3 sm:gap-8">
+      <div className="flex flex-wrap justify-center gap-[6px] sm:gap-4">
         {question.slots.map((s) => {
           const filled = matches.find((m) => m.slotId === s.id);
           return (
@@ -60,16 +60,16 @@ export function ShapeMatchView({ question, onAnswer }: PuzzleViewProps<ShapeMatc
               data-hit
               data-slot-id={s.id}
               data-filled={Boolean(filled)}
-              className={`flex size-14 items-center justify-center sm:size-24 ${
+              className={`flex size-[clamp(48px,15cqw,56px)] items-center justify-center sm:size-24 ${
                 filled ? 'slot-filled text-done-ink' : 'slot text-ink-soft'
               }`}
             >
-              <ShapeIcon shape={s.shape} outline={!filled} className="size-10 sm:size-16" />
+              <ShapeIcon shape={s.shape} outline={!filled} className="size-[70%] sm:size-16" />
             </div>
           );
         })}
       </div>
-      <div className="flex flex-wrap justify-center gap-2 sm:gap-4">
+      <div className="flex flex-wrap justify-center gap-[6px] sm:gap-4">
         {question.items.map((it) => {
           const placed = matches.some((m) => m.itemId === it.id);
           const dragging = drag?.itemId === it.id ? drag : null;
@@ -84,7 +84,7 @@ export function ShapeMatchView({ question, onAnswer }: PuzzleViewProps<ShapeMatc
                   ? { transform: `translate(${dragging.dx}px, ${dragging.dy}px)`, zIndex: 10 }
                   : undefined
               }
-              className={`tile flex size-14 touch-none items-center justify-center select-none sm:size-24 ${
+              className={`tile flex size-[clamp(48px,15cqw,56px)] touch-none items-center justify-center select-none sm:size-24 ${
                 placed ? 'tile-done pointer-events-none' : 'cursor-grab'
               } ${dragging ? 'shadow-xl ring-4 ring-accent' : ''}`}
               onPointerDown={(e) => {
@@ -107,7 +107,7 @@ export function ShapeMatchView({ question, onAnswer }: PuzzleViewProps<ShapeMatc
               }}
               onPointerCancel={() => setDrag(null)}
             >
-              <ShapeIcon shape={it.shape} className="size-10 sm:size-16" />
+              <ShapeIcon shape={it.shape} className="size-[70%] sm:size-16" />
             </div>
           );
         })}

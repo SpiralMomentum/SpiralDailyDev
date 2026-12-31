@@ -82,7 +82,7 @@ export function PlayScreen({ level, seed, now = defaultNow, onRetry }: PlayScree
   if (ended) {
     const score = state.correct;
     return (
-      <main className="mx-auto w-full max-w-3xl px-4 pb-4 pt-1">
+      <main className="mx-auto w-full max-w-3xl px-[10px] pb-4 pt-1 sm:px-4">
         <ResultView
           score={score}
           reason={ended}
@@ -103,7 +103,7 @@ export function PlayScreen({ level, seed, now = defaultNow, onRetry }: PlayScree
         : 'memoryGridShow'
       : q.kind;
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 pb-4 pt-1">
+    <main className="mx-auto w-full max-w-3xl px-[10px] pb-4 pt-1 sm:px-4">
       <Hud
         remainingMs={rule.timeLimitMs - state.elapsedMs}
         livesLeft={rule.maxMistakes - state.mistakes}

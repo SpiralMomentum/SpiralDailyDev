@@ -38,7 +38,7 @@ export function MemoryGridView({
 
   return (
     <div
-      className="mx-auto grid aspect-square w-full max-w-[480px] gap-2"
+      className={`mx-auto grid aspect-square w-full max-w-[480px] ${question.size >= 6 ? 'gap-[2px] sm:gap-2' : 'gap-2'}`}
       style={{ gridTemplateColumns: `repeat(${question.size}, minmax(0, 1fr))` }}
     >
       {Array.from({ length: question.size * question.size }, (_, cell) => {
@@ -50,7 +50,7 @@ export function MemoryGridView({
             data-hit
             data-cell={cell}
             data-lit={lit}
-            className={`tile relative min-h-12 min-w-12 touch-none select-none ${
+            className={`tile relative min-h-[48px] min-w-[48px] touch-none select-none ${
               lit ? (showing ? 'tile-lit' : 'tile-done') : ''
             }`}
             {...tapProps(() => pick(cell))}

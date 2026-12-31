@@ -380,7 +380,7 @@ describe('공통', () => {
   });
 
   it('모든 터치 요소(data-hit)에 48px 이상 크기 클래스가 있다', () => {
-    const big = /\b(size-(1[2-9]|[2-9]\d)|min-h-12|aspect-square|tile-size)\b/;
+    const big = /\b(size-(1[2-9]|[2-9]\d)|min-h-12|min-h-\[48px\]|size-\[clamp\(48px|aspect-square|tile-size)/;
     for (const question of [numberQ, memQ, matchQ, traceQ]) {
       const { container } = render(<PuzzleView question={question} onAnswer={() => {}} />);
       const hits = container.querySelectorAll('[data-hit]');

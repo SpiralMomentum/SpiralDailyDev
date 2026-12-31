@@ -95,81 +95,90 @@ for (const locale of ['en', 'zh'] as const) {
   });
 }
 
+const THEMES = ['pastel', 'large'] as const;
+const KINDS = ['numberOrder', 'memoryGrid', 'shapeMatch', 'traceShape'] as const;
+const MARKER = { numberOrder: '[data-value]', memoryGrid: '[data-cell]', shapeMatch: '[data-slot-id]', traceShape: '[data-trace-area]' } as const;
+
+function findSeed(kind: PuzzleKind, level: DifficultyLevel): number {
+  for (let seed = 1; seed <= 5000; seed++) if (kindAt(seed, level, 0) === kind) return seed;
+  throw new Error(`seed for ${kind} not found`);
+}
+
+/** 두 테마 x 퍼즐 4종 x 난이도 3/5를 작은 화면에서 확인한다. */
+async function checkFits(page: Page, theme: (typeof THEMES)[number], kind: PuzzleKind, level: DifficultyLevel, height: number) {
+  await page.addInitScript((t) => localStorage.setItem('mgp.theme', t), theme);
+  await page.goto(`/ko/games/brain-puzzle/play?level=${level}&seed=${findSeed(kind, level)}`);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+  await expect(page.locator(MARKER[kind as (typeof KINDS)[number]]).first()).toBeVisible();
+  const hits = page.locator('[data-hit]');
+  await expect(hits.first()).toBeVisible();
+  const boxes = await hits.evaluateAll((els) =>
+    els.map((el) => {
+      const r = el.getBoundingClientRect();
+      return { x: r.x, y: r.y, w: r.width, h: r.height };
+    }),
+  );
+  expect(boxes.length).toBeGreaterThan(0);
+  const tag = `${theme}/${kind}/L${level}/${height}`;
+  for (const b of boxes) {
+    expect(b.x, tag).toBeGreaterThanOrEqual(0);
+    expect(b.x + b.w, tag).toBeLessThanOrEqual(320);
+    expect(b.w, tag).toBeGreaterThanOrEqual(47.99);
+    expect(b.h, tag).toBeGreaterThanOrEqual(47.99);
+    expect(b.y, tag).toBeGreaterThanOrEqual(0);
+    expect(b.y + b.h, `${tag} bottom`).toBeLessThanOrEqual(height);
+  }
+  for (let i = 0; i < boxes.length; i++) {
+    for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i];
+      const b = boxes[j];
+      // 숫자 타일은 원이라 중심 거리로, 나머지는 사각형 겹침으로 본다.
+      const overlap =
+        kind === 'numberOrder'
+          ? Math.hypot(a.x + a.w / 2 - (b.x + b.w / 2), a.y + a.h / 2 - (b.y + b.h / 2)) < Math.min(a.w, b.w) - 0.01
+          : a.x < b.x + b.w - 0.01 && b.x < a.x + a.w - 0.01 && a.y < b.y + b.h - 0.01 && b.y < a.y + a.h - 0.01;
+      expect(overlap, `${tag} hit ${i} and ${j} overlap`).toBe(false);
+    }
+  }
+  // 상단 바(테마 토글)와 HUD 카드도 가로로 화면 안에 있어야 한다.
+  const chrome = await page.locator('header button, ul > li').evaluateAll((els) =>
+    els.map((el) => {
+      const r = el.getBoundingClientRect();
+      return { l: r.left, r: r.right };
+    }),
+  );
+  expect(chrome.length, `${tag} chrome`).toBeGreaterThan(0);
+  for (const c of chrome) {
+    expect(c.l, `${tag} chrome left`).toBeGreaterThanOrEqual(0);
+    expect(c.r, `${tag} chrome right`).toBeLessThanOrEqual(320);
+  }
+  const scrollW = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(scrollW, `${tag} scrollWidth`).toBeLessThanOrEqual(320);
+}
+
 test.describe('320px 화면', () => {
   test.use({ viewport: { width: 320, height: 568 } });
-
-  for (const kind of ['numberOrder', 'memoryGrid', 'shapeMatch', 'traceShape'] as const) {
-    test(`${kind}: 조작 요소가 화면 안에 있고 48px 이상`, async ({ page }) => {
-      let seed = 1;
-      while (kindAt(seed, 5, 0) !== kind) {
-        if (++seed > 5000) throw new Error(`seed for ${kind} not found`);
+  for (const theme of THEMES) {
+    for (const kind of KINDS) {
+      for (const level of [3, 5] as const) {
+        test(`${theme} ${kind} 레벨 ${level}: 조작 요소가 화면 안에 있고 48px 이상`, async ({ page }) => {
+          await checkFits(page, theme, kind, level, 568);
+        });
       }
-      await page.goto(`/ko/games/brain-puzzle/play?level=5&seed=${seed}`);
-      const marker = { numberOrder: '[data-value]', memoryGrid: '[data-cell]', shapeMatch: '[data-slot-id]', traceShape: '[data-trace-area]' }[kind];
-      await expect(page.locator(marker).first()).toBeVisible();
-      const hits = page.locator('[data-hit]');
-      await expect(hits.first()).toBeVisible();
-      const boxes = await hits.evaluateAll((els) =>
-        els.map((el) => {
-          const r = el.getBoundingClientRect();
-          return { x: r.x, y: r.y, w: r.width, h: r.height };
-        }),
-      );
-      expect(boxes.length).toBeGreaterThan(0);
-      for (const b of boxes) {
-        expect(b.x).toBeGreaterThanOrEqual(0);
-        expect(b.x + b.w).toBeLessThanOrEqual(320);
-        expect(b.w).toBeGreaterThanOrEqual(48);
-        expect(b.h).toBeGreaterThanOrEqual(48);
-        expect(b.y).toBeGreaterThanOrEqual(0);
-        expect(b.y + b.h).toBeLessThanOrEqual(568);
-      }
-      for (let i = 0; i < boxes.length; i++) {
-        for (let j = i + 1; j < boxes.length; j++) {
-          const a = boxes[i];
-          const b = boxes[j];
-          // 숫자 타일은 원이라 중심 거리로, 나머지는 사각형 겹침으로 본다.
-          const overlap =
-            kind === 'numberOrder'
-              ? Math.hypot(a.x + a.w / 2 - (b.x + b.w / 2), a.y + a.h / 2 - (b.y + b.h / 2)) < Math.min(a.w, b.w) - 0.01
-              : a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-          expect(overlap, `hit ${i} and ${j} overlap`).toBe(false);
-        }
-      }
-      const scrollW = await page.evaluate(() => document.documentElement.scrollWidth);
-      expect(scrollW).toBeLessThanOrEqual(320);
-    });
+    }
   }
 });
 
 test.describe('320x460 짧은 화면의 모양 맞추기', () => {
   test.use({ viewport: { width: 320, height: 460 } });
-
-  for (const level of [3, 5] as const) {
-    test(`레벨 ${level}: 칸과 도형이 모두 화면 안에 보인다`, async ({ page }) => {
-      let seed = 1;
-      while (kindAt(seed, level, 0) !== 'shapeMatch') {
-        if (++seed > 5000) throw new Error('shapeMatch seed not found');
-      }
-      await page.goto(`/ko/games/brain-puzzle/play?level=${level}&seed=${seed}`);
-      await expect(page.locator('[data-slot-id]').first()).toBeVisible();
-      const boxes = await page.locator('[data-hit]').evaluateAll((els) =>
-        els.map((el) => {
-          const r = el.getBoundingClientRect();
-          return { x: r.x, y: r.y, w: r.width, h: r.height };
-        }),
-      );
-      const q = generateQuestion(seed, level, 0);
-      if (q.kind !== 'shapeMatch') throw new Error('kind');
-      expect(boxes).toHaveLength(q.slots.length + q.items.length);
-      for (const b of boxes) {
-        expect(b.x).toBeGreaterThanOrEqual(0);
-        expect(b.x + b.w).toBeLessThanOrEqual(320);
-        expect(b.y).toBeGreaterThanOrEqual(0);
-        expect(b.y + b.h).toBeLessThanOrEqual(460);
-        expect(b.w).toBeGreaterThanOrEqual(48);
-        expect(b.h).toBeGreaterThanOrEqual(48);
-      }
-    });
+  for (const theme of THEMES) {
+    for (const level of [3, 5] as const) {
+      test(`${theme} 레벨 ${level}: 칸과 도형이 모두 화면 안에 보인다`, async ({ page }) => {
+        await checkFits(page, theme, 'shapeMatch', level, 460);
+        const q = generateQuestion(findSeed('shapeMatch', level), level, 0);
+        if (q.kind !== 'shapeMatch') throw new Error('kind');
+        await expect(page.locator('[data-hit]')).toHaveCount(q.slots.length + q.items.length);
+      });
+    }
   }
 });

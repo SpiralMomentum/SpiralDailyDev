@@ -21,7 +21,7 @@ export function ThemeToggle() {
   return (
     <button
       type="button"
-      className="theme-toggle inline-flex min-h-12 min-w-12 items-center justify-center px-4 py-2 text-lg font-bold"
+      className="theme-toggle inline-flex min-h-[48px] min-w-[48px] items-center justify-center px-4 py-1 text-lg font-bold"
       onClick={() => {
         applyTheme(next);
         try {
