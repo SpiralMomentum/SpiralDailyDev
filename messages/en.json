@@ -15,7 +15,14 @@
     "lives": "Chances left",
     "correctCount": "Correct",
     "correct": "Correct",
-    "wrong": "Wrong"
+    "wrong": "Wrong",
+    "howTo": {
+      "numberOrder": "Tap the numbers in order, starting from 1",
+      "memoryGridShow": "Remember the glowing squares",
+      "memoryGridRecall": "Now tap the squares you remember",
+      "shapeMatch": "Drag each shape to the matching spot",
+      "traceShape": "Trace along the dotted line in one stroke"
+    }
   },
   "Result": {
     "title": "Result",

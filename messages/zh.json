@@ -15,7 +15,14 @@
     "lives": "剩余机会",
     "correctCount": "答对数",
     "correct": "正确",
-    "wrong": "错误"
+    "wrong": "错误",
+    "howTo": {
+      "numberOrder": "请从 1 开始按顺序点击数字",
+      "memoryGridShow": "请记住发光的格子",
+      "memoryGridRecall": "现在点击你记住的格子",
+      "shapeMatch": "把每个图形拖到相同形状的位置",
+      "traceShape": "请沿着虚线一笔画完"
+    }
   },
   "Result": {
     "title": "结果",

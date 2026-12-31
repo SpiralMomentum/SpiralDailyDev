@@ -15,7 +15,14 @@
     "lives": "남은 기회",
     "correctCount": "맞힌 수",
     "correct": "정답",
-    "wrong": "오답"
+    "wrong": "오답",
+    "howTo": {
+      "numberOrder": "1부터 순서대로 눌러 주세요",
+      "memoryGridShow": "빛나는 칸을 기억하세요",
+      "memoryGridRecall": "기억한 칸을 눌러 주세요",
+      "shapeMatch": "같은 모양의 칸으로 끌어다 놓으세요",
+      "traceShape": "점선을 따라 한 번에 그려 주세요"
+    }
   },
   "Result": {
     "title": "결과",

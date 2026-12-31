@@ -27,6 +27,8 @@ export function PlayScreen({ level, seed, now = defaultNow, onRetry }: PlayScree
   const t = useTranslations('Game');
   const [state, dispatch] = useReducer(runReducer, undefined, () => initRun(seed, level));
   const [feedback, setFeedback] = useState<'correct' | 'wrong' | null>(null);
+  // 기억 단계가 끝난(recall) 문제의 번호. 문제가 바뀌면 자동으로 show로 돌아간다.
+  const [recallIndex, setRecallIndex] = useState<number | null>(null);
   const startRef = useRef<number | null>(null);
   const [previousBest] = useState(() => loadLocal(getBrowserStorage()).bestByLevel[level]);
 
@@ -90,6 +92,13 @@ export function PlayScreen({ level, seed, now = defaultNow, onRetry }: PlayScree
   }
 
   const rule = DIFFICULTY_RULES[level];
+  const q = state.question;
+  const howTo =
+    q.kind === 'memoryGrid'
+      ? recallIndex === state.index
+        ? 'memoryGridRecall'
+        : 'memoryGridShow'
+      : q.kind;
   return (
     <main className="mx-auto w-full max-w-3xl p-4">
       <Hud
@@ -98,6 +107,9 @@ export function PlayScreen({ level, seed, now = defaultNow, onRetry }: PlayScree
         maxLives={rule.maxMistakes}
         correct={state.correct}
       />
+      <p className="mb-3 text-center text-xl font-semibold text-slate-900 dark:text-slate-100">
+        {t(`howTo.${howTo}`)}
+      </p>
       {feedback ? (
         <p
           role="status"
@@ -110,7 +122,12 @@ export function PlayScreen({ level, seed, now = defaultNow, onRetry }: PlayScree
           {t(feedback)}
         </p>
       ) : (
-        <PuzzleView key={state.index} question={state.question} onAnswer={onAnswer} />
+        <PuzzleView
+          key={state.index}
+          question={state.question}
+          onAnswer={onAnswer}
+          onPhaseChange={() => setRecallIndex(state.index)}
+        />
       )}
     </main>
   );

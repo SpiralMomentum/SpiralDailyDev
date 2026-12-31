@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import messages from '../../../messages/ko.json';
 import { DIFFICULTY_RULES, type DifficultyLevel } from '@/game/difficulty';
 import { generateQuestion } from '@/game/run';
+import type { PuzzleKind } from '@/game/puzzles/types';
 import { STORE_KEY } from '@/lib/localStore';
 import { PlayScreen } from './PlayScreen';
 
@@ -50,6 +51,40 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+});
+
+function seedWithFirstKind(level: DifficultyLevel, kind: PuzzleKind): number {
+  for (let s = 1; s < 5000; s++) if (generateQuestion(s, level, 0).kind === kind) return s;
+  throw new Error('seed not found');
+}
+
+describe('PlayScreen 안내 문구', () => {
+  const howTo = messages.Game.howTo;
+  const cases: [PuzzleKind, string][] = [
+    ['numberOrder', howTo.numberOrder],
+    ['shapeMatch', howTo.shapeMatch],
+    ['traceShape', howTo.traceShape],
+    ['memoryGrid', howTo.memoryGridShow],
+  ];
+  for (const [kind, text] of cases) {
+    it(`${kind} 문제에는 해당 안내가 보인다`, () => {
+      renderScreen(5, seedWithFirstKind(5, kind));
+      const el = screen.getByText(text);
+      expect(el.className).toMatch(/text-(lg|xl|2xl)/);
+      for (const other of cases.filter(([k]) => k !== kind)) expect(screen.queryByText(other[1])).toBeNull();
+    });
+  }
+
+  it('memoryGrid 안내는 목표 칸이 사라지면 바뀐다', () => {
+    const seed = seedWithFirstKind(5, 'memoryGrid');
+    const q = generateQuestion(seed, 5, 0);
+    if (q.kind !== 'memoryGrid') throw new Error('kind');
+    renderScreen(5, seed);
+    expect(screen.getByText(howTo.memoryGridShow)).toBeTruthy();
+    advance(q.showMs);
+    expect(screen.queryByText(howTo.memoryGridShow)).toBeNull();
+    expect(screen.getByText(howTo.memoryGridRecall)).toBeTruthy();
+  });
 });
 
 describe('PlayScreen', () => {

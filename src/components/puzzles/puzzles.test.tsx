@@ -122,6 +122,44 @@ describe('MemoryGridView', () => {
   });
 });
 
+describe('MemoryGridView onPhaseChange', () => {
+  it('showMs 후 recall을 한 번 알린다', () => {
+    vi.useFakeTimers();
+    const onPhaseChange = vi.fn();
+    render(<MemoryGridView question={memQ} onAnswer={() => {}} onPhaseChange={onPhaseChange} />);
+    act(() => {
+      vi.advanceTimersByTime(1999);
+    });
+    expect(onPhaseChange).not.toHaveBeenCalled();
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(onPhaseChange).toHaveBeenCalledTimes(1);
+    expect(onPhaseChange).toHaveBeenCalledWith('recall');
+  });
+});
+
+describe('MemoryGridView 콜백 교체', () => {
+  it('부모가 새 콜백으로 다시 렌더해도 숨김 타이머는 showMs를 지킨다', () => {
+    vi.useFakeTimers();
+    const first = vi.fn();
+    const second = vi.fn();
+    const { rerender, container } = render(
+      <MemoryGridView question={memQ} onAnswer={() => {}} onPhaseChange={first} />,
+    );
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
+    rerender(<MemoryGridView question={memQ} onAnswer={() => {}} onPhaseChange={second} />);
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledWith('recall');
+    expect(container.querySelector<HTMLElement>('[data-cell="0"]')!.dataset.lit).toBe('false');
+  });
+});
+
 const matchQ: ShapeMatchQ = {
   kind: 'shapeMatch',
   items: [
