@@ -79,3 +79,22 @@ for (const theme of ['pastel', 'large'] as const) {
     }
   });
 }
+
+// 화면 맞춤 수정으로 큰 글씨 테마의 글씨가 조용히 줄지 않게 지키는 검사.
+for (const width of [320, 390]) {
+  for (const [theme, hudMin, howToMin] of [['pastel', 18, 18], ['large', 22, 24]] as const) {
+    test(`${theme} ${width}px: HUD 글씨 ${hudMin}px 이상, 안내 ${howToMin}px 이상`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 568 });
+      await page.addInitScript((t) => localStorage.setItem('mgp.theme', t), theme);
+      await page.goto('/ko/games/brain-puzzle/play?level=1');
+      await expect(page.getByTestId('hud-time')).toBeVisible();
+      const sizes = await page.locator('ul > li span').evaluateAll((els) =>
+        els.map((el) => parseFloat(getComputedStyle(el).fontSize)),
+      );
+      expect(sizes.length).toBeGreaterThanOrEqual(5);
+      for (const s of sizes) expect(s).toBeGreaterThanOrEqual(hudMin);
+      const howTo = await page.getByTestId('how-to').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+      expect(howTo).toBeGreaterThanOrEqual(howToMin);
+    });
+  }
+}
