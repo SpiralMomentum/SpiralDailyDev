@@ -99,89 +99,94 @@ body {
   animation: none !important;
 }
 
-/* 카드(흰 면): pastel은 분홍 아래 그림자, large는 검은 테두리 */
-.card {
-  background: var(--surface);
-  color: var(--ink);
-  border: var(--border-w) solid var(--border-color);
-  border-radius: var(--radius-card);
-  box-shadow: 0 var(--shadow-y) 0 var(--line);
-}
+/* 컴포넌트 규칙은 components 레이어에 두어 Tailwind 유틸리티(border-4, ring-4 등)가 이기게 한다. */
+@layer components {
+  /* 카드(흰 면): pastel은 분홍 아래 그림자, large는 검은 테두리 */
+  .card {
+    background: var(--surface);
+    color: var(--ink);
+    border: var(--border-w) solid var(--border-color);
+    border-radius: var(--radius-card);
+    box-shadow: 0 var(--shadow-y) 0 var(--line);
+  }
 
-/* 버튼/링크 버튼 */
-.btn,
-.btn-alt,
-.theme-toggle {
-  border: var(--border-w) solid var(--border-color);
-  border-radius: var(--radius-btn);
-}
-.btn {
-  background: var(--accent);
-  color: var(--accent-ink);
-  box-shadow: 0 var(--shadow-y) 0 var(--accent-shadow);
-}
-.btn-alt,
-.theme-toggle {
-  background: var(--surface);
-  color: var(--ink-soft);
-  box-shadow: 0 var(--shadow-y) 0 var(--line);
-}
+  /* 버튼/링크 버튼 */
+  .btn,
+  .btn-alt,
+  .theme-toggle {
+    border: var(--border-w) solid var(--border-color);
+    border-radius: var(--radius-btn);
+  }
+  .btn {
+    background: var(--accent);
+    color: var(--accent-ink);
+    box-shadow: 0 var(--shadow-y) 0 var(--accent-shadow);
+  }
+  .btn-alt,
+  .theme-toggle {
+    background: var(--surface);
+    color: var(--ink-soft);
+    box-shadow: 0 var(--shadow-y) 0 var(--line);
+  }
 
-/* 퍼즐 타일: 크기는 보드 폭(container query)에 맞추되 48px 밑으로 내려가지 않는다 */
-.board {
-  container-type: inline-size;
-}
-.tile-size {
-  width: clamp(48px, var(--tile-cq), var(--tile-max));
-  height: clamp(48px, var(--tile-cq), var(--tile-max));
-}
-.tile {
-  background: var(--tile);
-  color: var(--tile-ink);
-  border: var(--border-w) solid var(--tile-line);
-  border-radius: var(--radius-tile);
-  box-shadow: 0 var(--shadow-y) 0 var(--tile-shadow);
-}
-[data-theme="large"] .tile {
-  border-width: 4px;
-}
-[data-theme="pastel"] .tile:active {
-  transform: translateY(3px);
-  box-shadow: 0 2px 0 var(--tile-shadow);
-  transition: transform 0.08s;
-}
-.tile-lit,
-.tile-done {
-  background: var(--done);
-  color: var(--done-ink);
-  border-color: var(--done-line);
-  box-shadow: 0 var(--shadow-y) 0 var(--done-shadow);
-}
-/* 누른 타일의 체크 표시(장식, 큰 글씨 테마만) */
-[data-theme="large"] .tile-done::after {
-  content: "✓";
-  position: absolute;
-  top: -10px;
-  right: -10px;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: #111111;
-  color: #ffffff;
-  font-size: 16px;
-  line-height: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-/* 점선 자리(짝 맞추기 슬롯) */
-.slot {
-  background: var(--surface);
-  border: 4px dashed var(--ink-soft);
-  border-radius: var(--radius-tile);
-}
-.slot-filled {
-  background: var(--done);
-  border: 4px solid var(--done-line);
-  border-radius: var(--radius-tile);
+  /* 퍼즐 타일: 크기는 보드 폭(container query)에 맞추되 48px 밑으로 내려가지 않는다 */
+  .board {
+    container-type: inline-size;
+  }
+  .tile-size {
+    width: clamp(48px, var(--tile-cq), var(--tile-max));
+    height: clamp(48px, var(--tile-cq), var(--tile-max));
+  }
+  .tile {
+    position: relative; /* 체크 표시 기준. absolute 등 유틸리티가 이긴다 */
+    background: var(--tile);
+    color: var(--tile-ink);
+    border: var(--border-w) solid var(--tile-line);
+    border-radius: var(--radius-tile);
+    box-shadow: 0 var(--shadow-y) 0 var(--tile-shadow);
+  }
+  [data-theme="large"] .tile {
+    border-width: 4px;
+  }
+  [data-theme="pastel"] .tile:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 var(--tile-shadow);
+    transition: transform 0.08s;
+  }
+  .tile-lit,
+  .tile-done {
+    background: var(--done);
+    color: var(--done-ink);
+    border-color: var(--done-line);
+    box-shadow: 0 var(--shadow-y) 0 var(--done-shadow);
+  }
+  /* 누른 타일의 체크 표시(장식, 큰 글씨 테마만) */
+  [data-theme="large"] .tile-done::after {
+    content: "✓";
+      content: "✓" / ""; /* 읽어 주지 않는 장식 */
+    position: absolute;
+    top: -10px;
+    right: -10px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #111111;
+    color: #ffffff;
+    font-size: 16px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  /* 점선 자리(짝 맞추기 슬롯) */
+  .slot {
+    background: var(--surface);
+    border: 4px dashed var(--ink-soft);
+    border-radius: var(--radius-tile);
+  }
+  .slot-filled {
+    background: var(--done);
+    border: 4px solid var(--done-line);
+    border-radius: var(--radius-tile);
+  }
 }

@@ -39,3 +39,43 @@ test('large 테마에는 transition/animation이 없다', async ({ page }) => {
   );
   for (const d of durations) expect(d).toMatch(/^0s\|none$/);
 });
+
+for (const theme of ['pastel', 'large'] as const) {
+  test(`${theme}: 유틸리티가 컴포넌트 규칙을 이기고 체크 표시는 타일 안에 놓인다`, async ({ page }) => {
+    await page.goto('/ko/games/brain-puzzle/play?level=1');
+    if (theme === 'large') await page.getByRole('button', { name: '가 큰 글씨로 보기' }).click();
+    const r = await page.evaluate(() => {
+      const probe = (cls: string) => {
+        const el = document.createElement('div');
+        el.className = cls;
+        el.style.cssText = 'width:60px;height:60px;margin:40px';
+        document.body.appendChild(el);
+        return el;
+      };
+      const feedback = getComputedStyle(probe('card border-4 border-current'));
+      const drag = getComputedStyle(probe('tile shadow-xl ring-4 ring-accent'));
+      const done = probe('tile tile-done');
+      const after = getComputedStyle(done, '::after');
+      const t = done.getBoundingClientRect();
+      const doneStyle = getComputedStyle(done);
+      return {
+        feedbackBorder: feedback.borderTopWidth,
+        dragShadow: drag.boxShadow,
+        donePosition: doneStyle.position,
+        afterPosition: after.position,
+        afterTop: after.top,
+        afterRight: after.right,
+        tileW: t.width,
+      };
+    });
+    expect(r.feedbackBorder).toBe('4px');
+    expect(r.dragShadow).toMatch(/rgb/);
+    expect(r.dragShadow.match(/rgb/g)!.length).toBeGreaterThan(1); // ring + shadow
+    expect(r.donePosition).not.toBe('static');
+    if (theme === 'large') {
+      expect(r.afterPosition).toBe('absolute');
+      expect(parseFloat(r.afterTop)).toBeGreaterThanOrEqual(-12);
+      expect(parseFloat(r.afterRight)).toBeGreaterThanOrEqual(-12);
+    }
+  });
+}
