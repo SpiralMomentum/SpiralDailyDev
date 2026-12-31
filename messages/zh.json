@@ -4,33 +4,42 @@
     "brainPuzzleTitle": "脑力拼图"
   },
   "Game": {
-    "intro": "围绕数字、记忆和图形的简短脑力练习。请选择难度开始。",
+    "introTitle": "今日脑力运动",
+    "intro": "用一分钟玩数字、记忆和图形拼图。请选择一个舒适的难度。",
     "selectLevel": "选择难度",
-    "level": "难度 {level}",
-    "timeLimit": "时间限制 {seconds} 秒",
+    "levelName": {
+      "1": "新芽",
+      "2": "散步",
+      "3": "挑战",
+      "4": "高手",
+      "5": "大师"
+    },
     "maxMistakes": "{count} 次机会",
     "timeLeft": "剩余时间",
     "timeValue": "{seconds} 秒",
-    "lives": "剩余机会",
+    "livesLeft": "还剩 {count} 次机会",
     "correctCount": "答对数",
-    "correct": "正确",
-    "wrong": "错误",
+    "correct": "做得好！",
+    "wrong": "没关系，我们做下一题",
     "howTo": {
-      "numberOrder": "请从 1 开始按顺序点击数字",
-      "memoryGridShow": "请记住发光的格子",
-      "memoryGridRecall": "现在点击你记住的格子",
-      "shapeMatch": "把每个图形拖到相同形状的位置",
+      "numberOrder": "请从 1 开始依次点击",
+      "memoryGridShow": "请仔细看看发光的格子",
+      "memoryGridRecall": "请点击你记住的格子",
+      "shapeMatch": "请把相同的图形移到一起",
       "traceShape": "请沿着虚线一笔画完"
     }
   },
   "Result": {
-    "title": "结果",
-    "score": "得分",
-    "reasonTime": "时间到了",
-    "reasonMistakes": "机会已用完",
-    "best": "该难度最高纪录",
-    "newRecord": "新纪录",
+    "title": {
+      "time": "辛苦了！",
+      "mistakes": "辛苦了！机会已经用完了"
+    },
+    "score": "{count} 题",
+    "moreThanLast": "比上次多答对了 {diff} 题",
+    "sameAsLast": "和上次一样",
+    "bestIs": "最高纪录是 {best} 题",
+    "newBest": "这是您的最高纪录！",
     "retry": "再来一次",
-    "changeLevel": "更换难度"
+    "changeLevel": "选择其他难度"
   }
 }

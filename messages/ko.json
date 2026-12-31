@@ -4,33 +4,42 @@
     "brainPuzzleTitle": "두뇌 퍼즐"
   },
   "Game": {
-    "intro": "숫자, 기억, 모양을 다루는 짧은 두뇌 운동입니다. 난이도를 골라 시작하세요.",
+    "introTitle": "오늘의 두뇌 운동",
+    "intro": "1분 동안 숫자, 기억, 모양 퍼즐을 풀어요. 편한 난이도를 골라 주세요.",
     "selectLevel": "난이도 선택",
-    "level": "난이도 {level}",
-    "timeLimit": "제한 시간 {seconds}초",
+    "levelName": {
+      "1": "새싹",
+      "2": "산책",
+      "3": "도전",
+      "4": "고수",
+      "5": "달인"
+    },
     "maxMistakes": "기회 {count}번",
     "timeLeft": "남은 시간",
     "timeValue": "{seconds}초",
-    "lives": "남은 기회",
+    "livesLeft": "기회 {count}번 남음",
     "correctCount": "맞힌 수",
-    "correct": "정답",
-    "wrong": "오답",
+    "correct": "잘하셨어요!",
+    "wrong": "괜찮아요, 다음 문제로 가요",
     "howTo": {
-      "numberOrder": "1부터 순서대로 눌러 주세요",
-      "memoryGridShow": "빛나는 칸을 기억하세요",
+      "numberOrder": "1부터 차례대로 눌러 주세요",
+      "memoryGridShow": "빛나는 칸을 잘 봐 두세요",
       "memoryGridRecall": "기억한 칸을 눌러 주세요",
-      "shapeMatch": "같은 모양의 칸으로 끌어다 놓으세요",
+      "shapeMatch": "같은 모양끼리 옮겨 주세요",
       "traceShape": "점선을 따라 한 번에 그려 주세요"
     }
   },
   "Result": {
-    "title": "결과",
-    "score": "점수",
-    "reasonTime": "시간이 끝났습니다",
-    "reasonMistakes": "기회를 모두 썼습니다",
-    "best": "이 난이도 최고 기록",
-    "newRecord": "신기록",
-    "retry": "다시 하기",
-    "changeLevel": "난이도 바꾸기"
+    "title": {
+      "time": "수고하셨어요!",
+      "mistakes": "수고하셨어요! 기회를 다 쓰셨어요"
+    },
+    "score": "{count}문제",
+    "moreThanLast": "지난번보다 {diff}문제 더 맞혔어요",
+    "sameAsLast": "지난번과 같아요",
+    "bestIs": "최고 기록은 {best}문제예요",
+    "newBest": "최고 기록이에요!",
+    "retry": "한 번 더 하기",
+    "changeLevel": "다른 난이도 고르기"
   }
 }

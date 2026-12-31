@@ -95,7 +95,7 @@ describe('PlayScreen', () => {
     advance(1000);
     solveCurrent(1, seed, 0);
     expect(screen.getByTestId('hud-correct').textContent).toBe('1');
-    expect(screen.getByRole('status').textContent).toBe('정답');
+    expect(screen.getByRole('status').textContent).toBe('잘하셨어요!');
     expect(document.querySelector('[data-value]')).toBeNull();
     advance(399);
     expect(document.querySelector('[data-value]')).toBeNull();
@@ -108,9 +108,9 @@ describe('PlayScreen', () => {
     const seed = seedWithNumberOrder(1, 1);
     renderScreen(1, seed);
     fireEvent.pointerUp(tile(2));
-    expect(screen.getByRole('status').textContent).toBe('오답');
+    expect(screen.getByRole('status').textContent).toBe('괜찮아요, 다음 문제로 가요');
     expect(screen.getByTestId('hud-correct').textContent).toBe('0');
-    expect(screen.getByTestId('hud-lives').textContent).toContain(String(DIFFICULTY_RULES[1].maxMistakes - 1));
+    expect(screen.getByTestId('hud-lives').textContent).toBe(`기회 ${DIFFICULTY_RULES[1].maxMistakes - 1}번 남음`);
   });
 
   it('제한 시간이 지나면 결과 화면과 끝난 이유(time)', () => {
@@ -118,22 +118,20 @@ describe('PlayScreen', () => {
     const clear = vi.spyOn(globalThis, 'clearInterval');
     const removed = vi.spyOn(document, 'removeEventListener');
     advance(59_750);
-    expect(screen.queryByText('시간이 끝났습니다')).toBeNull();
+    expect(screen.queryByText('수고하셨어요!')).toBeNull();
     expect(clear).not.toHaveBeenCalled();
     advance(251);
-    expect(screen.getByText('시간이 끝났습니다')).toBeTruthy();
+    expect(screen.getByText('수고하셨어요!')).toBeTruthy();
     expect(clear).toHaveBeenCalledTimes(1);
     expect(removed).toHaveBeenCalledWith('visibilitychange', expect.any(Function));
   });
 
   it('실수 허용 횟수를 다 쓰면 끝난 이유(mistakes)', () => {
-    const seed = seedWithNumberOrder(4, 2);
-    renderScreen(4, seed);
-    fireEvent.pointerUp(tile(2));
-    advance(400);
+    const seed = seedWithNumberOrder(5, 1);
+    renderScreen(5, seed);
     const clear = vi.spyOn(globalThis, 'clearInterval');
     fireEvent.pointerUp(tile(2));
-    expect(screen.getByText('기회를 모두 썼습니다')).toBeTruthy();
+    expect(screen.getByText('수고하셨어요! 기회를 다 쓰셨어요')).toBeTruthy();
     expect(clear).toHaveBeenCalled();
   });
 
@@ -143,21 +141,25 @@ describe('PlayScreen', () => {
     advance(500);
     solveCurrent(5, seed, 0);
     advance(60_000);
-    expect(screen.getByTestId('result-score').textContent).toBe('1');
-    expect(screen.getByText('신기록')).toBeTruthy();
-    expect(JSON.parse(localStorage.getItem(STORE_KEY)!).bestByLevel[5]).toBe(1);
+    expect(screen.getByTestId('result-score').textContent).toBe('1문제');
+    expect(screen.getByText('최고 기록이에요!')).toBeTruthy();
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY)!);
+    expect(saved.bestByLevel[5]).toBe(1);
+    expect(saved.lastByLevel[5]).toBe(1);
   });
 
   it('기존 기록 이하이면 신기록이 아니고 최고 기록을 유지한다', () => {
     localStorage.setItem(
       STORE_KEY,
-      JSON.stringify({ version: 2, anonId: 'a', bestByLevel: { 5: 3 }, nickname: null }),
+      JSON.stringify({ version: 2, anonId: 'a', bestByLevel: { 5: 3 }, lastByLevel: { 5: 3 }, nickname: null }),
     );
     renderScreen(5, seedWithNumberOrder(5, 1));
     advance(60_000);
-    expect(screen.queryByText('신기록')).toBeNull();
-    expect(screen.getByTestId('result-best').textContent).toBe('3');
-    expect(JSON.parse(localStorage.getItem(STORE_KEY)!).bestByLevel[5]).toBe(3);
+    expect(screen.queryByText('최고 기록이에요!')).toBeNull();
+    expect(screen.getByTestId('result-best').textContent).toBe('최고 기록은 3문제예요');
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY)!);
+    expect(saved.bestByLevel[5]).toBe(3);
+    expect(saved.lastByLevel[5]).toBe(0);
   });
 
   it('visibilitychange 후 시간이 지났으면 바로 결과 화면', () => {
@@ -166,16 +168,16 @@ describe('PlayScreen', () => {
     act(() => {
       document.dispatchEvent(new Event('visibilitychange'));
     });
-    expect(screen.getByText('시간이 끝났습니다')).toBeTruthy();
+    expect(screen.getByText('수고하셨어요!')).toBeTruthy();
   });
 
   it('다시 하기와 난이도 바꾸기가 제공된다', () => {
     const onRetry = vi.fn();
     renderScreen(5, seedWithNumberOrder(5, 1), onRetry);
     advance(60_000);
-    fireEvent.click(screen.getByRole('button', { name: '다시 하기' }));
+    fireEvent.click(screen.getByRole('button', { name: '한 번 더 하기' }));
     expect(onRetry).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('link', { name: '난이도 바꾸기' }).getAttribute('href')).toBe('/ko/games/brain-puzzle');
+    expect(screen.getByRole('link', { name: '다른 난이도 고르기' }).getAttribute('href')).toBe('/ko/games/brain-puzzle');
   });
 
   it('언마운트하면 타이머가 모두 정리된다', () => {

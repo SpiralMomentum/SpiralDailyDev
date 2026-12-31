@@ -10,10 +10,19 @@ test('잘못된 level은 소개 페이지로 리다이렉트', async ({ page }) 
 
 test('소개에서 난이도를 고르면 플레이 화면', async ({ page }) => {
   await page.goto('/en/games/brain-puzzle');
-  await expect(page.getByRole('link', { name: /Level 5/ })).toContainText('2 chances');
-  await page.getByRole('link', { name: /Level 5/ }).click();
+  await expect(page.getByRole('link', { name: /Master/ })).toContainText('1 chance');
+  await page.getByRole('link', { name: /Master/ }).click();
   await expect(page).toHaveURL(/\/en\/games\/brain-puzzle\/play\?level=5$/);
   await expect(page.getByTestId('hud-correct')).toHaveText('0');
+});
+
+test('ko 소개: 난이도 이름 5개 링크', async ({ page }) => {
+  await page.goto('/ko/games/brain-puzzle');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('오늘의 두뇌 운동');
+  const names = ['새싹', '산책', '도전', '고수', '달인'];
+  for (const [i, name] of names.entries()) {
+    await expect(page.getByRole('link', { name: new RegExp(name) })).toHaveAttribute('href', `/ko/games/brain-puzzle/play?level=${i + 1}`);
+  }
 });
 
 const kindAt = (seed: number, level: DifficultyLevel, i: number): PuzzleKind =>
@@ -58,7 +67,7 @@ async function waitUntilTicking(page: Page) {
   }).toPass({ timeout: 10_000 });
 }
 
-const RESULT_TITLE = { ko: '결과', en: 'Result', zh: '结果' } as const;
+const RESULT_TITLE = { ko: '수고하셨어요!', en: 'Nice work!', zh: '辛苦了！' } as const;
 
 test('ko: 난이도 1 선택 → 3문제 정답 → 시간 종료 → 결과', async ({ page }) => {
   const seed = findNumberOrderSeed(1);
@@ -67,10 +76,12 @@ test('ko: 난이도 1 선택 → 3문제 정답 → 시간 종료 → 결과', a
   await waitUntilTicking(page);
   await solveNumberOrder(page, seed, 1, 3);
   await page.clock.fastForward(60_001);
-  await expect(page.getByTestId('result-score')).toHaveText('3');
-  await expect(page.getByTestId('result-best')).toHaveText('3');
-  const stored = await page.evaluate(() => localStorage.getItem('mgp.v1'));
-  expect(JSON.parse(stored!).bestByLevel['1']).toBe(3);
+  await expect(page.getByTestId('result-score')).toHaveText('3문제');
+  await expect(page.getByTestId('result-best')).toHaveText('최고 기록이에요!');
+  const stored = await page.evaluate(() => localStorage.getItem('mgp.v2'));
+  const data = JSON.parse(stored!);
+  expect(data.bestByLevel['1']).toBe(3);
+  expect(data.lastByLevel['1']).toBe(3);
 });
 
 for (const locale of ['en', 'zh'] as const) {
@@ -80,7 +91,7 @@ for (const locale of ['en', 'zh'] as const) {
     await waitUntilTicking(page);
     await page.clock.fastForward(60_001);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(RESULT_TITLE[locale]);
-    await expect(page.getByTestId('result-score')).toHaveText('0');
+    await expect(page.getByTestId('result-score')).toHaveText(locale === 'en' ? '0 correct' : '0 题');
   });
 }
 

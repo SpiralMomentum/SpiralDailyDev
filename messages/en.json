@@ -4,33 +4,42 @@
     "brainPuzzleTitle": "Brain Puzzle"
   },
   "Game": {
-    "intro": "A short brain workout with numbers, memory and shapes. Pick a level to begin.",
+    "introTitle": "Today's Brain Workout",
+    "intro": "Spend one minute on number, memory and shape puzzles. Pick a level that feels comfortable.",
     "selectLevel": "Choose a level",
-    "level": "Level {level}",
-    "timeLimit": "Time limit: {seconds} s",
-    "maxMistakes": "{count} chances",
+    "levelName": {
+      "1": "Sprout",
+      "2": "Stroll",
+      "3": "Challenge",
+      "4": "Expert",
+      "5": "Master"
+    },
+    "maxMistakes": "{count, plural, one {# chance} other {# chances}}",
     "timeLeft": "Time left",
     "timeValue": "{seconds} s",
-    "lives": "Chances left",
+    "livesLeft": "{count, plural, one {# chance left} other {# chances left}}",
     "correctCount": "Correct",
-    "correct": "Correct",
-    "wrong": "Wrong",
+    "correct": "Well done!",
+    "wrong": "That's okay, on to the next one",
     "howTo": {
       "numberOrder": "Tap the numbers in order, starting from 1",
-      "memoryGridShow": "Remember the glowing squares",
-      "memoryGridRecall": "Now tap the squares you remember",
-      "shapeMatch": "Drag each shape to the matching spot",
+      "memoryGridShow": "Take a good look at the glowing squares",
+      "memoryGridRecall": "Tap the squares you remember",
+      "shapeMatch": "Move each shape to the one that matches",
       "traceShape": "Trace along the dotted line in one stroke"
     }
   },
   "Result": {
-    "title": "Result",
-    "score": "Score",
-    "reasonTime": "Time is up",
-    "reasonMistakes": "You used all your chances",
-    "best": "Best for this level",
-    "newRecord": "New record",
-    "retry": "Play again",
-    "changeLevel": "Change level"
+    "title": {
+      "time": "Nice work!",
+      "mistakes": "Nice work! You've used all your chances"
+    },
+    "score": "{count} correct",
+    "moreThanLast": "{diff} more correct than last time",
+    "sameAsLast": "Same as last time",
+    "bestIs": "Your best is {best} correct",
+    "newBest": "That's your best!",
+    "retry": "Play once more",
+    "changeLevel": "Choose another level"
   }
 }

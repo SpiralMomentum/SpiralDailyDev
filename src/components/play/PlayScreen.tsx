@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { DIFFICULTY_RULES, type DifficultyLevel } from '@/game/difficulty';
 import { checkAnswer } from '@/game/puzzles/registry';
 import { initRun, runReducer } from '@/game/run';
-import { getBrowserStorage, loadLocal, recordBest, saveLocal } from '@/lib/localStore';
+import { getBrowserStorage, loadLocal, recordBest, recordLast, saveLocal } from '@/lib/localStore';
 import { PuzzleView } from '@/components/puzzles/PuzzleView';
 import { Hud } from './Hud';
 import { ResultView } from './ResultView';
@@ -30,7 +30,10 @@ export function PlayScreen({ level, seed, now = defaultNow, onRetry }: PlayScree
   // 기억 단계가 끝난(recall) 문제의 번호. 문제가 바뀌면 자동으로 show로 돌아간다.
   const [recallIndex, setRecallIndex] = useState<number | null>(null);
   const startRef = useRef<number | null>(null);
-  const [previousBest] = useState(() => loadLocal(getBrowserStorage()).bestByLevel[level]);
+  const [previous] = useState(() => {
+    const data = loadLocal(getBrowserStorage());
+    return { best: data.bestByLevel[level], last: data.lastByLevel[level] };
+  });
 
   const elapsed = useCallback(() => {
     if (startRef.current === null) startRef.current = now();
@@ -62,11 +65,11 @@ export function PlayScreen({ level, seed, now = defaultNow, onRetry }: PlayScree
     return () => clearTimeout(id);
   }, [feedback, ended]);
 
-  // 결과 직후 최고 기록 저장(멱등).
+  // 결과 직후 최고 기록과 직전 점수 저장(멱등).
   useEffect(() => {
     if (!ended) return;
     const storage = getBrowserStorage();
-    saveLocal(storage, recordBest(loadLocal(storage), level, state.correct));
+    saveLocal(storage, recordLast(recordBest(loadLocal(storage), level, state.correct), level, state.correct));
   }, [ended, level, state.correct]);
 
   const onAnswer = (answer: unknown) => {
@@ -83,8 +86,8 @@ export function PlayScreen({ level, seed, now = defaultNow, onRetry }: PlayScree
         <ResultView
           score={score}
           reason={ended}
-          best={Math.max(previousBest ?? 0, score)}
-          isNewRecord={score > (previousBest ?? 0)}
+          previousLast={previous.last}
+          previousBest={previous.best}
           onRetry={onRetry ?? (() => window.location.reload())}
         />
       </main>
@@ -104,7 +107,6 @@ export function PlayScreen({ level, seed, now = defaultNow, onRetry }: PlayScree
       <Hud
         remainingMs={rule.timeLimitMs - state.elapsedMs}
         livesLeft={rule.maxMistakes - state.mistakes}
-        maxLives={rule.maxMistakes}
         correct={state.correct}
       />
       <p className="mb-3 text-center text-xl font-semibold text-slate-900 dark:text-slate-100">
