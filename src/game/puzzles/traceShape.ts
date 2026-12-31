@@ -3,10 +3,10 @@ import type { PuzzleDefinition, TraceShapeA, TraceShapeQ } from './types';
 
 const RULES: Record<DifficultyLevel, { vertices: number; tolerance: number }> = {
   1: { vertices: 3, tolerance: 0.12 },
-  2: { vertices: 4, tolerance: 0.1 },
-  3: { vertices: 4, tolerance: 0.08 },
-  4: { vertices: 5, tolerance: 0.07 },
-  5: { vertices: 6, tolerance: 0.06 },
+  2: { vertices: 4, tolerance: 0.08 },
+  3: { vertices: 6, tolerance: 0.06 },
+  4: { vertices: 7, tolerance: 0.05 },
+  5: { vertices: 8, tolerance: 0.045 },
 };
 
 const MIN_POINTS = 30;

@@ -153,7 +153,7 @@ describe('scoreRun', () => {
       { index: 1, answer: [], atMs: 2000 },
       { index: 2, answer: [], atMs: 3000 },
     ];
-    expect(scoreRun(42, 5, log)).toMatchObject({ valid: false, reason: 'order', score: 0, mistakes: 2 });
+    expect(scoreRun(42, 4, log)).toMatchObject({ valid: false, reason: 'order', score: 0, mistakes: 2 });
   });
   it('다른 seed로 재계산하면 점수가 달라진다', () => {
     const { log } = playCorrect(42, 2, 6);

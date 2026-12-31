@@ -9,8 +9,10 @@ describe('shapeMatch', () => {
 
   it('레벨별 쌍 수', () => {
     expect(shapeMatch.generate(createRng(1), 1).items).toHaveLength(2);
-    expect(shapeMatch.generate(createRng(1), 3).items).toHaveLength(3);
-    expect(shapeMatch.generate(createRng(1), 5).slots).toHaveLength(4);
+    expect(shapeMatch.generate(createRng(1), 2).items).toHaveLength(3);
+    expect(shapeMatch.generate(createRng(1), 3).items).toHaveLength(4);
+    expect(shapeMatch.generate(createRng(1), 4).items).toHaveLength(5);
+    expect(shapeMatch.generate(createRng(1), 5).slots).toHaveLength(6);
   });
 
   it('id와 모양이 모두 서로 다르고 슬롯은 아이템 모양의 순열이다', () => {

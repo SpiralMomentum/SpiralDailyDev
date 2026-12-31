@@ -2,7 +2,7 @@ import type { DifficultyLevel } from '@/game/difficulty';
 import type { Rng } from '@/game/rng';
 import type { NumberOrderA, NumberOrderQ, PuzzleDefinition } from './types';
 
-const COUNT: Record<DifficultyLevel, number> = { 1: 4, 2: 5, 3: 6, 4: 8, 5: 9 };
+const COUNT: Record<DifficultyLevel, number> = { 1: 4, 2: 6, 3: 9, 4: 12, 5: 16 };
 const MIN_DIST = 0.18;
 const LOW = 0.1;
 const HIGH = 0.9;

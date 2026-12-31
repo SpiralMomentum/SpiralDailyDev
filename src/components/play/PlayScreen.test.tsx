@@ -127,8 +127,8 @@ describe('PlayScreen', () => {
   });
 
   it('실수 허용 횟수를 다 쓰면 끝난 이유(mistakes)', () => {
-    const seed = seedWithNumberOrder(5, 2);
-    renderScreen(5, seed);
+    const seed = seedWithNumberOrder(4, 2);
+    renderScreen(4, seed);
     fireEvent.pointerUp(tile(2));
     advance(400);
     const clear = vi.spyOn(globalThis, 'clearInterval');
@@ -151,7 +151,7 @@ describe('PlayScreen', () => {
   it('기존 기록 이하이면 신기록이 아니고 최고 기록을 유지한다', () => {
     localStorage.setItem(
       STORE_KEY,
-      JSON.stringify({ version: 1, anonId: 'a', bestByLevel: { 5: 3 }, nickname: null }),
+      JSON.stringify({ version: 2, anonId: 'a', bestByLevel: { 5: 3 }, nickname: null }),
     );
     renderScreen(5, seedWithNumberOrder(5, 1));
     advance(60_000);

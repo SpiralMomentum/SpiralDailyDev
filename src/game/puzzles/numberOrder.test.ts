@@ -12,12 +12,15 @@ describe('numberOrder', () => {
 
   it('레벨별 개수', () => {
     expect(numberOrder.generate(createRng(1), 1).tiles).toHaveLength(4);
-    expect(numberOrder.generate(createRng(1), 5).tiles).toHaveLength(9);
+    expect(numberOrder.generate(createRng(1), 2).tiles).toHaveLength(6);
+    expect(numberOrder.generate(createRng(1), 3).tiles).toHaveLength(9);
+    expect(numberOrder.generate(createRng(1), 4).tiles).toHaveLength(12);
+    expect(numberOrder.generate(createRng(1), 5).tiles).toHaveLength(16);
   });
 
   it('값은 1..n을 한 번씩 쓴다', () => {
     const q = numberOrder.generate(createRng(3), 4);
-    expect(q.tiles.map((t) => t.value).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(q.tiles.map((t) => t.value).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
   });
 
   it('타일이 겹치지 않고 여백을 둔 0~1 안에 있다 (모든 레벨, 여러 seed)', () => {

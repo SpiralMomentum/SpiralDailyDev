@@ -3,10 +3,10 @@ import type { MemoryGridA, MemoryGridQ, PuzzleDefinition } from './types';
 
 const RULES: Record<DifficultyLevel, { size: number; count: number; showMs: number }> = {
   1: { size: 3, count: 2, showMs: 2500 },
-  2: { size: 3, count: 3, showMs: 2200 },
-  3: { size: 4, count: 4, showMs: 2000 },
-  4: { size: 4, count: 5, showMs: 1700 },
-  5: { size: 5, count: 6, showMs: 1500 },
+  2: { size: 4, count: 4, showMs: 2000 },
+  3: { size: 5, count: 6, showMs: 1500 },
+  4: { size: 5, count: 8, showMs: 1200 },
+  5: { size: 6, count: 10, showMs: 1000 },
 };
 
 export const memoryGrid: PuzzleDefinition<MemoryGridQ, MemoryGridA> = {

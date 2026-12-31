@@ -3,7 +3,7 @@ import type { PuzzleDefinition, ShapeId, ShapeMatchA, ShapeMatchQ } from './type
 
 export const ALL_SHAPES: readonly ShapeId[] = ['circle', 'square', 'triangle', 'star', 'heart', 'diamond'];
 
-const PAIRS: Record<DifficultyLevel, number> = { 1: 2, 2: 3, 3: 3, 4: 4, 5: 4 };
+const PAIRS: Record<DifficultyLevel, number> = { 1: 2, 2: 3, 3: 4, 4: 5, 5: 6 };
 
 export const shapeMatch: PuzzleDefinition<ShapeMatchQ, ShapeMatchA> = {
   kind: 'shapeMatch',

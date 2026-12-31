@@ -33,8 +33,13 @@ describe('traceShape', () => {
   it('레벨표 값을 따른다', () => {
     const q1 = traceShape.generate(createRng(1), 1);
     expect([q1.path.length, q1.tolerance]).toEqual([3, 0.12]);
+    const t = (l: 1 | 2 | 3 | 4 | 5) => {
+      const q = traceShape.generate(createRng(1), l);
+      return [q.path.length, q.tolerance];
+    };
+    expect([t(2), t(3), t(4)]).toEqual([[4, 0.08], [6, 0.06], [7, 0.05]]);
     const q5 = traceShape.generate(createRng(1), 5);
-    expect([q5.path.length, q5.tolerance]).toEqual([6, 0.06]);
+    expect([q5.path.length, q5.tolerance]).toEqual([8, 0.045]);
   });
 
   it('꼭짓점이 0~1 안에 있다', () => {

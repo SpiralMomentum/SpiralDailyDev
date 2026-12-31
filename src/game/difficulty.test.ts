@@ -7,8 +7,8 @@ describe('difficulty', () => {
       1: { timeLimitMs: 60_000, maxMistakes: 5, minAnswerMs: 300 },
       2: { timeLimitMs: 60_000, maxMistakes: 4, minAnswerMs: 300 },
       3: { timeLimitMs: 60_000, maxMistakes: 3, minAnswerMs: 300 },
-      4: { timeLimitMs: 60_000, maxMistakes: 3, minAnswerMs: 300 },
-      5: { timeLimitMs: 60_000, maxMistakes: 2, minAnswerMs: 300 },
+      4: { timeLimitMs: 60_000, maxMistakes: 2, minAnswerMs: 300 },
+      5: { timeLimitMs: 60_000, maxMistakes: 1, minAnswerMs: 300 },
     });
   });
   it('isDifficultyLevel', () => {
