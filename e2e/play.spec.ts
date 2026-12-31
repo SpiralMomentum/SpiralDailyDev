@@ -45,10 +45,15 @@ async function solveNumberOrder(page: Page, seed: number, level: DifficultyLevel
 /** 하이드레이션이 끝나 타이머가 돌기 시작할 때까지 가짜 시계를 조금씩 흘린다. */
 async function waitUntilTicking(page: Page) {
   const time = page.getByTestId('hud-time');
-  const initial = await time.textContent(); // 언어와 무관하게 처음 표시값과 비교한다
+  const seconds = async (): Promise<number> => {
+    const m = /\d+/.exec((await time.textContent()) ?? '');
+    if (!m) throw new Error('HUD time has no number');
+    return Number(m[0]);
+  };
+  const baseline = await seconds(); // 언어와 무관한 숫자만 비교한다
   await expect(async () => {
     await page.clock.runFor(500);
-    await expect(time).not.toHaveText(initial!, { timeout: 200 });
+    expect(await seconds()).toBeLessThan(baseline);
   }).toPass({ timeout: 10_000 });
 }
 
