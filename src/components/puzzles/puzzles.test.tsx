@@ -65,8 +65,23 @@ describe('NumberOrderView', () => {
     expect(tile(container, 1).dataset.pressed).toBe('false');
     const before = tile(container, 1).className;
     fireEvent.pointerUp(tile(container, 1));
+    expect(tile(container, 1).className).not.toMatch(/opacity/);
     expect(tile(container, 1).dataset.pressed).toBe('true');
     expect(tile(container, 1).className).not.toBe(before);
+  });
+
+  it('손가락이 타일 밖으로 미끄러져 놓으면 탭으로 세지 않는다', () => {
+    const onAnswer = vi.fn();
+    const { container } = render(<NumberOrderView question={numberQ} onAnswer={onAnswer} />);
+    const t = tile(container, 3);
+    t.getBoundingClientRect = () => rect(100, 100, 56, 56);
+    fireEvent.pointerDown(t, { clientX: 120, clientY: 120 });
+    fireEvent.pointerUp(t, { clientX: 300, clientY: 300 });
+    expect(onAnswer).not.toHaveBeenCalled();
+    expect(t.dataset.pressed).toBe('false');
+    fireEvent.pointerDown(t, { clientX: 120, clientY: 120 });
+    fireEvent.pointerUp(t, { clientX: 130, clientY: 130 });
+    expect(t.dataset.pressed).toBe('true');
   });
 
   it('키보드 활성화(click detail 0)도 동작', () => {

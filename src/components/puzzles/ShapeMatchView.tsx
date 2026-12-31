@@ -84,8 +84,8 @@ export function ShapeMatchView({ question, onAnswer }: PuzzleViewProps<ShapeMatc
                   ? { transform: `translate(${dragging.dx}px, ${dragging.dy}px)`, zIndex: 10 }
                   : undefined
               }
-              className={`flex size-24 touch-none items-center justify-center rounded-2xl border-4 border-slate-900 bg-white select-none ${
-                placed ? 'pointer-events-none opacity-30' : 'cursor-grab'
+              className={`flex size-24 touch-none items-center justify-center rounded-2xl border-4 select-none ${
+                placed ? 'pointer-events-none border-emerald-700 bg-emerald-100 ring-4 ring-emerald-400' : 'cursor-grab border-slate-900 bg-white'
               } ${dragging ? 'shadow-xl ring-4 ring-blue-300' : ''}`}
               onPointerDown={(e) => {
                 if (doneRef.current || placed) return;

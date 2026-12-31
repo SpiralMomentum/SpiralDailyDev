@@ -35,7 +35,7 @@ export function NumberOrderView({ question, onAnswer }: PuzzleViewProps<NumberOr
             style={{ left: `${t.x * 100}%`, top: `${t.y * 100}%` }}
             className={`absolute flex size-14 -translate-x-1/2 -translate-y-1/2 touch-none items-center justify-center rounded-full border-4 text-2xl font-bold select-none ${
               isPressed
-                ? 'border-emerald-700 bg-emerald-800 text-white opacity-60 ring-4 ring-emerald-300'
+                ? 'border-emerald-950 bg-emerald-900 text-white ring-4 ring-emerald-400'
                 : 'border-slate-900 bg-white text-slate-900'
             }`}
             {...tapProps(() => press(t.value))}
