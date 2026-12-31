@@ -45,10 +45,11 @@ async function solveNumberOrder(page: Page, seed: number, level: DifficultyLevel
 /** 하이드레이션이 끝나 타이머가 돌기 시작할 때까지 가짜 시계를 조금씩 흘린다. */
 async function waitUntilTicking(page: Page) {
   const time = page.getByTestId('hud-time');
+  const initial = await time.textContent(); // 언어와 무관하게 처음 표시값과 비교한다
   await expect(async () => {
     await page.clock.runFor(500);
-    await expect(time).not.toHaveText('180 s', { timeout: 200 });
-  }).toPass();
+    await expect(time).not.toHaveText(initial!, { timeout: 200 });
+  }).toPass({ timeout: 10_000 });
 }
 
 const RESULT_TITLE = { ko: '결과', en: 'Result', zh: '结果' } as const;
@@ -56,7 +57,6 @@ const RESULT_TITLE = { ko: '결과', en: 'Result', zh: '结果' } as const;
 test('ko: 난이도 1 선택 → 3문제 정답 → 시간 종료 → 결과', async ({ page }) => {
   const seed = findNumberOrderSeed(1);
   await page.clock.install();
-  await page.goto('/ko/games/brain-puzzle');
   await page.goto(`/ko/games/brain-puzzle/play?level=1&seed=${seed}`);
   await waitUntilTicking(page);
   await solveNumberOrder(page, seed, 1, 3);
@@ -84,7 +84,9 @@ test.describe('320px 화면', () => {
   for (const kind of ['numberOrder', 'memoryGrid', 'shapeMatch', 'traceShape'] as const) {
     test(`${kind}: 조작 요소가 화면 안에 있고 48px 이상`, async ({ page }) => {
       let seed = 1;
-      while (kindAt(seed, 5, 0) !== kind) seed++;
+      while (kindAt(seed, 5, 0) !== kind) {
+        if (++seed > 5000) throw new Error(`seed for ${kind} not found`);
+      }
       await page.goto(`/ko/games/brain-puzzle/play?level=5&seed=${seed}`);
       const marker = { numberOrder: '[data-value]', memoryGrid: '[data-cell]', shapeMatch: '[data-slot-id]', traceShape: '[data-trace-area]' }[kind];
       await expect(page.locator(marker).first()).toBeVisible();
