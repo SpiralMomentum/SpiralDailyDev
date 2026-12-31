@@ -1,4 +1,10 @@
 import { expect, test } from '@playwright/test';
+import { generateQuestion } from '../src/game/run';
+
+const MEMORY_SEED = (() => {
+  for (let seed = 1; seed < 5000; seed++) if (generateQuestion(seed, 1, 0).kind === 'memoryGrid') return seed;
+  throw new Error('no memoryGrid seed');
+})();
 
 test('토글하면 large가 되고, 새로고침해도 첫 페인트부터 large', async ({ page }) => {
   await page.goto('/ko');
@@ -98,3 +104,35 @@ for (const width of [320, 390]) {
     });
   }
 }
+
+test('large 저장값이면 첫 프레임부터 토글에 "기본 화면으로 보기"만 보인다', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('mgp.theme', 'large');
+    const w = window as unknown as { __firstToggleText?: string };
+    const probe = () => {
+      const btn = document.querySelector<HTMLElement>('.theme-toggle');
+      if (btn) w.__firstToggleText = btn.innerText.trim();
+      else requestAnimationFrame(probe);
+    };
+    requestAnimationFrame(probe);
+  });
+  await page.goto('/ko', { waitUntil: 'commit' });
+  await page.waitForFunction(() => '__firstToggleText' in window);
+  expect(await page.evaluate(() => (window as unknown as { __firstToggleText: string }).__firstToggleText)).toBe('기본 화면으로 보기');
+});
+
+test('pastel 기억 격자: 켜진 칸은 색 말고 굵은 어두운 테두리로도 구분된다', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/ko/games/brain-puzzle/play?level=1&seed=' + MEMORY_SEED);
+  await expect(page.locator('[data-cell][data-lit="true"]').first()).toBeVisible();
+  const style = (lit: string) =>
+    page.locator(`[data-cell][data-lit="${lit}"]`).first().evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { w: s.borderTopWidth, c: s.borderTopColor };
+    });
+  const lit = await style('true');
+  const unlit = await style('false');
+  expect(lit.w).toBe('4px');
+  expect(unlit.w).toBe('0px');
+  expect(lit.c).toBe('rgb(59, 29, 74)');
+});

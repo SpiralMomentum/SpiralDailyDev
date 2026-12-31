@@ -160,7 +160,7 @@ test.describe('320px 화면', () => {
   test.use({ viewport: { width: 320, height: 568 } });
   for (const theme of THEMES) {
     for (const kind of KINDS) {
-      for (const level of [3, 5] as const) {
+      for (const level of [3, 4, 5] as const) {
         test(`${theme} ${kind} 레벨 ${level}: 조작 요소가 화면 안에 있고 48px 이상`, async ({ page }) => {
           await checkFits(page, theme, kind, level, 568);
         });
@@ -179,6 +179,58 @@ test.describe('320x460 짧은 화면의 모양 맞추기', () => {
         if (q.kind !== 'shapeMatch') throw new Error('kind');
         await expect(page.locator('[data-hit]')).toHaveCount(q.slots.length + q.items.length);
       });
+    }
+  }
+});
+
+/** 숫자 타일은 원이어야 하고, 실제로 그려진 지름으로 여러 seed의 배치가 겹치지 않아야 한다. */
+test.describe('숫자 타일 원형 겹침 검사', () => {
+  const widths = [320, 480];
+  for (const width of widths) {
+    for (const theme of THEMES) {
+      for (const level of [1, 2, 3, 4, 5] as const) {
+        test(`${theme} ${width}px 레벨 ${level}: 원이고 서로 겹치지 않는다`, async ({ page }) => {
+          await page.setViewportSize({ width, height: 900 });
+          await page.addInitScript((t) => localStorage.setItem('mgp.theme', t), theme);
+          await page.goto(`/ko/games/brain-puzzle/play?level=${level}&seed=${findSeed('numberOrder', level)}`);
+          await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+          await expect(page.locator('[data-value]').first()).toBeVisible();
+          const m = await page.evaluate(() => {
+            const board = document.querySelector('[data-value]')!.parentElement!;
+            const b = board.getBoundingClientRect();
+            const cs = getComputedStyle(board);
+            const inner = b.width - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth);
+            return {
+              inner,
+              tiles: [...document.querySelectorAll('[data-value]')].map((el) => {
+                const r = el.getBoundingClientRect();
+                const tcs = getComputedStyle(el);
+                return { w: r.width, h: r.height, radius: tcs.borderTopLeftRadius };
+              }),
+            };
+          });
+          for (const t of m.tiles) {
+            expect(t.w).toBeCloseTo(t.h, 1);
+            // 지름 이상의 반지름(px)이거나 50% 이상이면 원이다.
+            const r = t.radius.endsWith('%') ? (parseFloat(t.radius) / 100) * t.w : parseFloat(t.radius);
+            expect(r, `radius ${t.radius}`).toBeGreaterThanOrEqual(t.w / 2 - 0.01);
+          }
+          const d = m.tiles[0].w;
+          let checked = 0;
+          for (let seed = 1; seed <= 3000 && checked < 20; seed++) {
+            const q = generateQuestion(seed, level, 0);
+            if (q.kind !== 'numberOrder') continue;
+            checked++;
+            for (let i = 0; i < q.tiles.length; i++) {
+              for (let j = i + 1; j < q.tiles.length; j++) {
+                const dist = Math.hypot(q.tiles[i].x - q.tiles[j].x, q.tiles[i].y - q.tiles[j].y) * m.inner;
+                expect(dist, `seed ${seed} tiles ${i},${j}`).toBeGreaterThanOrEqual(d - 0.01);
+              }
+            }
+          }
+          expect(checked).toBe(20);
+        });
+      }
     }
   }
 });

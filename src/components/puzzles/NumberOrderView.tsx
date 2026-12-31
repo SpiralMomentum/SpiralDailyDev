@@ -33,7 +33,7 @@ export function NumberOrderView({ question, onAnswer }: PuzzleViewProps<NumberOr
             data-value={t.value}
             data-pressed={isPressed}
             style={{ left: `${t.x * 100}%`, top: `${t.y * 100}%` }}
-            className={`tile tile-size absolute flex -translate-x-1/2 -translate-y-1/2 touch-none items-center justify-center text-2xl font-bold select-none ${
+            className={`tile tile-round tile-size absolute flex -translate-x-1/2 -translate-y-1/2 touch-none items-center justify-center text-2xl font-bold select-none ${
               isPressed ? 'tile-done' : ''
             }`}
             {...tapProps(() => press(t.value))}

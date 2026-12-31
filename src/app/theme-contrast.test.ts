@@ -4,7 +4,11 @@ import { describe, expect, it } from 'vitest';
 const css = readFileSync('src/app/globals.css', 'utf8');
 
 const tokensOf = (selector: string): Record<string, string> => {
-  const block = css.match(new RegExp(`${selector.replace(/[[\]"]/g, '\\$&')}\\s*\\{([^}]*)\\}`))![1];
+  const escaped = selector
+    .split(/\s*,\s*/)
+    .map((part) => part.replace(/[[\]"]/g, '\\$&'))
+    .join('\\s*,\\s*');
+  const block = css.match(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`))![1];
   return Object.fromEntries([...block.matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6})/g)].map((m) => [m[1], m[2]]));
 };
 
@@ -36,7 +40,7 @@ const PAIRS: [string, string][] = [
 ];
 
 for (const [name, selector] of [
-  ['pastel', ':root,\n[data-theme="pastel"]'],
+  ['pastel', ':root, [data-theme="pastel"]'],
   ['large', '[data-theme="large"]'],
 ] as const) {
   describe(`명도 대비 (${name})`, () => {
@@ -48,3 +52,25 @@ for (const [name, selector] of [
     }
   });
 }
+
+describe('기억 격자의 켜진 칸은 색 말고 테두리로도 구분된다 (WCAG 1.4.11)', () => {
+  const rule = (sel: string) => css.match(new RegExp(`\\n  ${sel.replace('.', '\\.')}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+  it('.tile-lit 에 별도 border 규칙이 있다', () => {
+    expect(rule('.tile-lit')).toMatch(/border:\s*4px solid var\(--lit-line\)/);
+  });
+  for (const [name, selector, bgToken] of [
+    ['pastel', ':root, [data-theme="pastel"]', 'bg'],
+    ['large', '[data-theme="large"]', 'bg'],
+  ] as const) {
+    it(`${name}: --lit-line 이 바탕과 3:1 이상, 안 켜진 타일 면과도 3:1 이상`, () => {
+      const t = tokensOf(selector);
+      expect(ratio(t['lit-line'], t[bgToken])).toBeGreaterThanOrEqual(3);
+      expect(ratio(t['lit-line'], t['tile'])).toBeGreaterThanOrEqual(3);
+    });
+  }
+  it('.tile-done::after 는 탭을 가로채지 않는다', () => {
+    const m = css.match(/\.tile-done::after\s*\{([^}]*)\}/)![1];
+    expect(m).toMatch(/pointer-events:\s*none/);
+    expect(m).toContain('\n    content: "✓";\n    content: "✓" / "";');
+  });
+});

@@ -18,6 +18,7 @@
   --done-ink: #3b1d4a;
   --done-line: #86efac;
   --done-shadow: #16a34a;
+  --lit-line: #3b1d4a;
   --line: #f9a8d4;
   --bad: #b91c1c;
   --good: #166534;
@@ -48,6 +49,7 @@
   --done-ink: #ffffff;
   --done-line: #1d4ed8;
   --done-shadow: transparent;
+  --lit-line: #111111;
   --line: #111111;
   --bad: #b91c1c;
   --good: #166534;
@@ -160,13 +162,32 @@ body {
     border-color: var(--done-line);
     box-shadow: 0 var(--shadow-y) 0 var(--done-shadow);
   }
-  /* 누른 타일의 체크 표시(장식, 큰 글씨 테마만) */
+  /* 켜진 칸은 색 말고 굵은 어두운 테두리로도 구분한다(WCAG 1.4.11) */
+  .tile-lit {
+    border: 4px solid var(--lit-line);
+  }
+  /* 숫자 타일은 원. 지름이 보드의 17% 이하라 중심 거리 18% 규칙이면 겹치지 않는다 */
+  .tile-round {
+    border-radius: 9999px;
+  }
+  /* 테마 토글 문구: 두 문구를 모두 그리고 html[data-theme]로 하나만 보인다(첫 페인트부터 맞다) */
+  .toggle-label-to-default {
+    display: none;
+  }
+  [data-theme="large"] .toggle-label-to-default {
+    display: inline;
+  }
+  [data-theme="large"] .toggle-label-to-large {
+    display: none;
+  }
+  /* 누른 타일의 체크 표시(장식, 큰 글씨 테마만). 이웃 타일 탭을 가로채지 않는다 */
   [data-theme="large"] .tile-done::after {
     content: "✓";
-      content: "✓" / ""; /* 읽어 주지 않는 장식 */
+    content: "✓" / ""; /* 읽어 주지 않는 장식 */
+    pointer-events: none;
     position: absolute;
-    top: -10px;
-    right: -10px;
+    top: -4px; /* 원형 타일의 오른쪽 위 테두리에 걸친다 */
+    right: -4px;
     width: 26px;
     height: 26px;
     border-radius: 50%;

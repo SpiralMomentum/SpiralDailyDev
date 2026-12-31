@@ -31,7 +31,8 @@ export function ThemeToggle() {
         }
       }}
     >
-      {t(theme === 'large' ? 'toDefault' : 'toLarge')}
+      <span className="toggle-label-to-large">{t('toLarge')}</span>
+      <span className="toggle-label-to-default">{t('toDefault')}</span>
     </button>
   );
 }
