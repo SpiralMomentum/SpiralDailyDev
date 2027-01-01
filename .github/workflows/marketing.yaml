@@ -1,0 +1,178 @@
+name: marketing
+
+# 예약 게시·지표·토큰 점검 (tools/marketing/hub) 과 마케팅 도구 단위 테스트.
+#
+# 준비
+#   1. 비공개 저장소를 하나 만들고 marketing-state 브랜치를 둔다. 홍보물 본문·미디어·승인 기록이 저장된다.
+#      저장소 변수 MKT_STATE_REPO=소유자/이름, secret MKT_STATE_REPO_TOKEN=그 저장소만 Contents 읽기·쓰기인 fine-grained PAT.
+#      이 저장소는 공개라 실행 로그도 공개된다. 상태 저장소가 비공개가 아니면 실행을 거부한다.
+#   2. Settings > Environments > marketing 에 아래 env 의 이름으로 secret 등록.
+#      Environment secret 은 작업이 시작될 때 읽히므로, 대기 중이던 실행도 직전 실행이 회전시킨 토큰을 받는다.
+#   3. 저장소 변수 MKT_SCHEDULE_ENABLED=true (없으면 예약 실행은 건너뛴다). schedule 은 기본 브랜치의 파일로만 돈다.
+on:
+  pull_request:
+    paths:
+      - "tools/marketing/**"
+      - ".github/workflows/marketing.yaml"
+  schedule:
+    - cron: "7,22,37,52 * * * *"  # 15분 간격 (매시 정각은 지연이 잦아 피함)
+  workflow_dispatch:
+    inputs:
+      command:
+        description: 실행할 명령
+        type: choice
+        options: [run-due, metrics, tokens]
+        default: run-due
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: tools/marketing
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Unit tests
+        run: python -m unittest discover -s tests -t .
+
+  run:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'schedule' && vars.MKT_SCHEDULE_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25  # runner.STALE(30분)보다 짧아야 살아 있는 실행을 중단된 것으로 보지 않는다
+    environment: marketing
+    concurrency:
+      group: marketing-state
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check state repository
+        env:
+          GH_TOKEN: ${{ secrets.MKT_STATE_REPO_TOKEN }}
+          STATE_REPO: ${{ vars.MKT_STATE_REPO }}
+        run: |
+          if [ -z "$STATE_REPO" ] || [ -z "$GH_TOKEN" ]; then
+            echo "::error::MKT_STATE_REPO 변수와 MKT_STATE_REPO_TOKEN secret 이 필요합니다 (marketing.yaml 상단 준비 항목)."
+            exit 1
+          fi
+          if [ "$(gh api "repos/$STATE_REPO" --jq .private)" != "true" ]; then
+            echo "::error::상태 저장소를 읽을 수 없거나 비공개가 아닙니다. 게시 전 홍보물이 노출되므로 중단합니다."
+            exit 1
+          fi
+          if ! gh api "repos/$STATE_REPO/branches/marketing-state" --silent; then
+            echo "::error::상태 저장소에 marketing-state 브랜치가 없습니다."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.MKT_STATE_REPO }}
+          token: ${{ secrets.MKT_STATE_REPO_TOKEN }}
+          ref: marketing-state
+          path: .marketing-state
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: pip install -r tools/marketing/requirements.txt
+
+      - name: Run command
+        env:
+          COMMAND: ${{ github.event_name == 'schedule' && 'run-due' || inputs.command }}
+          MKT_STATE_DIR: ${{ github.workspace }}/.marketing-state
+          MKT_STATE_GIT: "1"  # 게시 직전 claim 을 상태 브랜치에 먼저 푸시한다 (실패하면 게시하지 않음)
+          MKT_GH_ENVIRONMENT: marketing
+          MKT_GH_SECRETS_PAT: ${{ secrets.MKT_GH_SECRETS_PAT }}
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_CHANNEL_ID: ${{ secrets.SLACK_CHANNEL_ID }}
+          SLACK_APPROVER_IDS: ${{ secrets.SLACK_APPROVER_IDS }}
+          MKT_TG_BOT_TOKEN: ${{ secrets.MKT_TG_BOT_TOKEN }}
+          MKT_TG_CHAT_ID: ${{ secrets.MKT_TG_CHAT_ID }}
+          MKT_DISCORD_WEBHOOK: ${{ secrets.MKT_DISCORD_WEBHOOK }}
+          MKT_BSKY_HANDLE: ${{ secrets.MKT_BSKY_HANDLE }}
+          MKT_BSKY_APP_PASSWORD: ${{ secrets.MKT_BSKY_APP_PASSWORD }}
+          MKT_MASTODON_BASE: ${{ secrets.MKT_MASTODON_BASE }}
+          MKT_MASTODON_TOKEN: ${{ secrets.MKT_MASTODON_TOKEN }}
+          MKT_DEVTO_API_KEY: ${{ secrets.MKT_DEVTO_API_KEY }}
+          MKT_YT_CLIENT_ID: ${{ secrets.MKT_YT_CLIENT_ID }}
+          MKT_YT_CLIENT_SECRET: ${{ secrets.MKT_YT_CLIENT_SECRET }}
+          MKT_YT_REFRESH_TOKEN: ${{ secrets.MKT_YT_REFRESH_TOKEN }}
+          MKT_X_CLIENT_ID: ${{ secrets.MKT_X_CLIENT_ID }}
+          MKT_X_CLIENT_SECRET: ${{ secrets.MKT_X_CLIENT_SECRET }}
+          MKT_X_REFRESH_TOKEN: ${{ secrets.MKT_X_REFRESH_TOKEN }}
+          MKT_X_ACCESS_TOKEN: ${{ secrets.MKT_X_ACCESS_TOKEN }}
+          MKT_X_TOKEN_EXPIRES_AT: ${{ secrets.MKT_X_TOKEN_EXPIRES_AT }}
+          MKT_LINKEDIN_CLIENT_ID: ${{ secrets.MKT_LINKEDIN_CLIENT_ID }}
+          MKT_LINKEDIN_CLIENT_SECRET: ${{ secrets.MKT_LINKEDIN_CLIENT_SECRET }}
+          MKT_LINKEDIN_TOKEN: ${{ secrets.MKT_LINKEDIN_TOKEN }}
+          MKT_LINKEDIN_AUTHOR_URN: ${{ secrets.MKT_LINKEDIN_AUTHOR_URN }}
+          MKT_LINKEDIN_TOKEN_EXPIRES_AT: ${{ secrets.MKT_LINKEDIN_TOKEN_EXPIRES_AT }}
+          MKT_PIN_APP_ID: ${{ secrets.MKT_PIN_APP_ID }}
+          MKT_PIN_APP_SECRET: ${{ secrets.MKT_PIN_APP_SECRET }}
+          MKT_PIN_REFRESH_TOKEN: ${{ secrets.MKT_PIN_REFRESH_TOKEN }}
+          MKT_PIN_ACCESS_TOKEN: ${{ secrets.MKT_PIN_ACCESS_TOKEN }}
+          MKT_PIN_TOKEN_EXPIRES_AT: ${{ secrets.MKT_PIN_TOKEN_EXPIRES_AT }}
+          MKT_PIN_REFRESH_EXPIRES_AT: ${{ secrets.MKT_PIN_REFRESH_EXPIRES_AT }}
+          MKT_PIN_BOARD_ID: ${{ secrets.MKT_PIN_BOARD_ID }}
+          MKT_PIN_MODE: ${{ secrets.MKT_PIN_MODE }}
+          MKT_IG_USER_ID: ${{ secrets.MKT_IG_USER_ID }}
+          MKT_IG_TOKEN: ${{ secrets.MKT_IG_TOKEN }}
+          MKT_THREADS_USER_ID: ${{ secrets.MKT_THREADS_USER_ID }}
+          MKT_THREADS_TOKEN: ${{ secrets.MKT_THREADS_TOKEN }}
+          MKT_FB_PAGE_ID: ${{ secrets.MKT_FB_PAGE_ID }}
+          MKT_FB_PAGE_TOKEN: ${{ secrets.MKT_FB_PAGE_TOKEN }}
+          MKT_META_APP_ID: ${{ secrets.MKT_META_APP_ID }}
+          MKT_META_APP_SECRET: ${{ secrets.MKT_META_APP_SECRET }}
+          MKT_STORAGE_ENDPOINT: ${{ secrets.MKT_STORAGE_ENDPOINT }}
+          MKT_STORAGE_BUCKET: ${{ secrets.MKT_STORAGE_BUCKET }}
+          MKT_STORAGE_REGION: ${{ secrets.MKT_STORAGE_REGION }}
+          MKT_STORAGE_ACCESS_KEY: ${{ secrets.MKT_STORAGE_ACCESS_KEY }}
+          MKT_STORAGE_SECRET_KEY: ${{ secrets.MKT_STORAGE_SECRET_KEY }}
+          MKT_STORAGE_PUBLIC_BASE: ${{ secrets.MKT_STORAGE_PUBLIC_BASE }}
+        run: |
+          case "$COMMAND" in
+            run-due|metrics|tokens) ;;
+            *) echo "::error::허용되지 않은 명령"; exit 2 ;;
+          esac
+          code=0
+          # 게시보다 먼저 갱신한다. 회전 토큰(X, Pinterest)은 채널이 러너의 .env 에도 저장해 아래 명령이 바로 쓴다.
+          # 저장 수단(PAT)이 없으면 회전 토큰을 잃으므로 갱신하지 않는다
+          if [ -n "$MKT_GH_SECRETS_PAT" ] && [ "$COMMAND" != metrics ]; then
+            python tools/marketing/hub refresh || code=$?
+          fi
+          python tools/marketing/hub "$COMMAND" || code=$?
+          exit "$code"
+
+      - name: Save state
+        if: always()
+        env:
+          MKT_STATE_DIR: ${{ github.workspace }}/.marketing-state
+        run: |
+          if [ ! -d "$MKT_STATE_DIR/.git" ]; then
+            echo "상태 브랜치를 체크아웃하지 못해 저장할 것이 없음"
+            exit 0
+          fi
+          python tools/marketing/hub state-sync

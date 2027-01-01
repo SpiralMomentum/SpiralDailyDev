@@ -104,3 +104,20 @@ def due(now: Optional[datetime] = None) -> list:
     rows = store.list_posts(lambda p: p["status"] == "approved" and p.get("scheduled_at")
                             and store.parse_time(p["scheduled_at"]) <= t)
     return sorted(rows, key=lambda p: p["scheduled_at"])
+
+
+def delete(post_id: str, env: Mapping[str, str] | None = None) -> dict:
+    """게시물을 채널에서 지우고 deleted 로 기록한다. 실패하면 published 로 남는다."""
+    post = store.get(post_id)
+    ch = get_channel(post["channel"])
+    media_id = (post.get("result") or {}).get("media_id")
+    if post["status"] != "published":
+        raise store.StoreError(f"게시된 홍보물만 삭제할 수 있음 (상태 {post['status']})")
+    if ch.delete is None or not media_id:
+        raise store.StoreError(f"{ch.label}: API 삭제를 지원하지 않음. 앱에서 직접 삭제하세요")
+    cfg = channel_env(ch, read_env() if env is None else env)
+    missing = missing_env(ch, cfg)
+    if missing:
+        raise store.StoreError(f"{ch.label} 설정 누락: {', '.join(missing)}")
+    ch.delete(cfg, media_id)
+    return store.transition(post_id, "deleted", "채널에서 삭제")

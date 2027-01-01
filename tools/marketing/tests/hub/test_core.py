@@ -80,6 +80,48 @@ class Publish(Base):
         store.edit(pid, scheduled_at="2020-01-01T00:00:00+09:00")
         self.assertEqual([p["id"] for p in engine.due()], [pid])
 
+    def test_edit_rejects_stale_and_tags_link(self):
+        p = store.create(app="a", channel="fake", type="text", text="hi")
+        seen = store.content_key(p)
+        new = store.edit(p["id"], expected_key=seen, link="https://a.com/")
+        self.assertIn("utm_source=fake", new["link"])
+        with self.assertRaises(store.StoreError):
+            store.edit(p["id"], expected_key=seen, text="late")
+
+    def test_delete(self):
+        gone = []
+        self.use(channel(lambda e, p: Published("m1", "u"), delete=lambda e, m: gone.append(m)))
+        pid = self.approved()
+        with self.assertRaises(store.StoreError):
+            engine.delete(pid, self.ENV)
+        engine.publish(pid, self.ENV)
+        self.assertEqual(engine.delete(pid, self.ENV)["status"], "deleted")
+        self.assertEqual(gone, ["m1"])
+
+
+class Registered(unittest.TestCase):
+    """실제 채널 정의 전체에 대한 검사."""
+
+    def test_env_example_is_current(self):
+        from common.envfile import MARKETING_DIR
+        from hub.commands.posts import env_template
+        self.assertEqual((MARKETING_DIR / "env.example").read_text(encoding="utf-8"), env_template())
+
+    def test_every_channel_complete(self):
+        from hub.registry import all_channels, renderer
+        for c in all_channels().values():
+            with self.subTest(c.id):
+                self.assertTrue(callable(renderer(c.id)))
+                self.assertTrue(c.setup_steps)
+                self.assertTrue(c.manual or (c.publish and c.check))
+
+    def test_workflow_has_every_key(self):
+        from common.envfile import MARKETING_DIR
+        from hub.registry import all_channels
+        wf = (MARKETING_DIR.parents[1] / ".github/workflows/marketing.yaml").read_text(encoding="utf-8")
+        self.assertEqual([k.name for c in all_channels().values() for k in c.env
+                          if not k.default and f"{k.name}: " not in wf], [])
+
 
 class Helpers(unittest.TestCase):
     def test_utm(self):
@@ -101,3 +143,28 @@ class Helpers(unittest.TestCase):
         with mock.patch.object(rest, "transport", side_effect=seq):
             rest.request("GET", "https://x", label="L", retries=1, sleep=waits.append)
         self.assertEqual(waits, [3.0])
+
+    def test_http_bad_token_not_leaked(self):
+        for url, head in (("https://x/tok 123", {}), ("https://127.0.0.1:1/", {"Authorization": "tok 123\nx"})):
+            with self.assertRaises(ChannelError) as c:
+                rest.request("GET", url, label="L", headers=head)
+            self.assertNotIn("tok", str(c.exception))
+            self.assertNotIsInstance(c.exception, AmbiguousPublish)
+
+    def test_http_truncated_final_is_ambiguous(self):
+        import http.client
+        with mock.patch.object(rest, "transport", side_effect=http.client.IncompleteRead(b"")):
+            with self.assertRaises(AmbiguousPublish):
+                rest.request("POST", "https://x", label="L", final=True)
+
+    def test_save_env_concurrent(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from pathlib import Path
+        from common.envfile import parse_env
+        from hub.env import save_env
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / ".env"
+            with ThreadPoolExecutor(8) as ex:
+                list(ex.map(lambda i: save_env({f"K{i}": str(i)}, path), range(40)))
+            self.assertEqual(len(parse_env(path.read_text())), 40)
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)

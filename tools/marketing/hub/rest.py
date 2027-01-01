@@ -7,6 +7,7 @@ request() 는 기본적으로 재시도하지 않는다. 읽기·업로드처럼
 """
 from __future__ import annotations
 
+import http.client
 import json as jsonlib
 import mimetypes
 import time
@@ -100,7 +101,10 @@ def request(method: str, url: str, *, label: str, headers: Mapping[str, str] = {
     for attempt in range(retries + 1):
         try:
             r = transport(urllib.request.Request(full, data=body, method=method, headers=head), timeout)
-        except OSError as e:
+        except (http.client.InvalidURL, ValueError):
+            # 주소·헤더 형식 오류는 전송 전에 난다. 예외 문구에 토큰이 들어갈 수 있어 버린다
+            raise ChannelError(f"{label}: 주소 또는 토큰에 허용되지 않는 문자가 있음 (공백, 줄바꿈 확인)") from None
+        except (OSError, http.client.HTTPException) as e:
             reason = type(getattr(e, "reason", e)).__name__
             err: ChannelError = (AmbiguousPublish if final else ChannelError)(f"{label}: 네트워크 오류 ({reason})", transient=True)
         else:

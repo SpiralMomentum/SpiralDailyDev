@@ -169,8 +169,11 @@ def transition(post_id: str, status: str, note: str = "", **fields: Any) -> dict
         return _write(moved(get(post_id), status, note, **fields))
 
 
-def edit(post_id: str, **changes: Any) -> dict:
-    """내용 수정. 내용이 바뀌면 승인을 취소하고 draft 로 되돌린다. scheduled_at 만 바꾸면 상태 유지."""
+def edit(post_id: str, expected_key: Optional[str] = None, **changes: Any) -> dict:
+    """내용 수정. 내용이 바뀌면 승인을 취소하고 draft 로 되돌린다. scheduled_at 만 바꾸면 상태 유지.
+
+    expected_key: 편집자가 본 내용의 content_key. 그 사이 바뀌었으면 거부한다.
+    """
     allowed = (set(CONTENT_FIELDS) - {"channel"}) | {"scheduled_at", "campaign"}
     if set(changes) - allowed:
         raise StoreError(f"수정할 수 없는 항목: {', '.join(sorted(set(changes) - allowed))}")
@@ -182,6 +185,10 @@ def edit(post_id: str, **changes: Any) -> dict:
         old = get(post_id)
         if old["status"] not in EDITABLE:
             raise StoreError(f"{old['status']} 상태는 수정할 수 없음")
+        if expected_key and content_key(old) != expected_key:
+            raise StoreError("편집하는 동안 내용이 바뀜. 새로 고친 뒤 다시 수정하세요")
+        if changes.get("link"):
+            changes = {**changes, "link": with_utm(changes["link"], old["channel"], old["app"], changes.get("campaign", old["campaign"]))}
         at = now_iso()
         new = {**old, **changes, "updated_at": at}
         if content_key(new) != content_key(old):

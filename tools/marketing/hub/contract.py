@@ -58,6 +58,7 @@ class Channel:
     env: tuple = ()                                   # EnvKey 들
     setup_url: str = ""                               # 발급 콘솔
     setup_steps: tuple = ()                           # 온보딩 순서 (한국어 문장)
+    own_length: bool = False                          # True 면 글자 수를 validate 가 직접 센다 (URL 축약, 결합 문자)
     manual: bool = False                              # True 면 API 게시 없이 패키지만 생성
     default_aspect: str = "4x5"                       # 소재 생성이 고를 비율: 4x5 | 1x1 | 9x16 | 16x9 | 2x3
     validate: Callable[[Post], list] = lambda post: []           # 채널 고유 검증 (순수, 오류 문자열 목록)
@@ -86,6 +87,6 @@ def validate_post(ch: Channel, post: Post) -> list:
     size = text_length(post.get("text", ""))
     return [e for e in (
         not lo <= n <= hi and f"{ch.label}: {kind} 는 media {lo}~{hi}개 필요 (현재 {n})",
-        size > ch.text_max and f"{ch.label}: 본문 {size}자 > {ch.text_max}",
+        not ch.own_length and size > ch.text_max and f"{ch.label}: 본문 {size}자 > {ch.text_max}",
         kind == "text" and not post.get("text", "").strip() and f"{ch.label}: 본문이 비어 있음",
     ) if e] + list(ch.validate(post))

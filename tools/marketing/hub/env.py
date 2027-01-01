@@ -1,6 +1,7 @@
 """설정 읽기·쓰기. 값은 로그에 남기지 않는다."""
 from __future__ import annotations
 
+import fcntl
 import os
 import re
 from pathlib import Path
@@ -35,10 +36,12 @@ def updated_text(text: str, values: Mapping[str, str]) -> str:
 
 
 def save_env(values: Mapping[str, str], path: Path = ENV_FILE) -> None:
-    """원자적 교체, 권한 600."""
-    text = updated_text(path.read_text(encoding="utf-8") if path.exists() else "", values)
-    tmp = path.with_name(path.name + ".tmp")
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
-        f.write(text)
-    os.replace(tmp, path)
+    """원자적 교체, 권한 600. 동시에 저장해도 서로의 값을 덮지 않게 잠근다."""
+    with path.with_name(path.name + ".save.lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        text = updated_text(path.read_text(encoding="utf-8") if path.exists() else "", values)
+        tmp = path.with_name(path.name + ".tmp")
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.replace(tmp, path)

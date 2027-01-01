@@ -70,7 +70,41 @@ def check(a):
     return {"channel": c.id, "ready": True, "account": dict(c.check(env)) if c.check else None}, 0
 
 
+def delete(a):
+    if not a.yes:
+        raise ValueError("실제 게시물을 지웁니다. 확인했으면 --yes 를 붙이세요")
+    return brief(engine.delete(a.id)), 0
+
+
+SHARED_ENV = (
+    ("Slack 승인·알림 (봇 권한: chat:write, files:write, reactions:read. 채널에 봇 초대)",
+     ("SLACK_BOT_TOKEN", "SLACK_CHANNEL_ID", "SLACK_APPROVER_IDS")),
+    ("미디어 저장소 S3/R2/GCS (Instagram, Threads 운영용. 비우면 임시 호스팅 uguu.se)",
+     ("MKT_STORAGE_ENDPOINT", "MKT_STORAGE_BUCKET", "MKT_STORAGE_REGION", "MKT_STORAGE_ACCESS_KEY",
+      "MKT_STORAGE_SECRET_KEY", "MKT_STORAGE_PUBLIC_BASE")),
+)
+
+
+def env_template() -> str:
+    """채널 정의에서 만드는 .env 양식 (순수). 선택 키는 주석으로 둔다."""
+    def line(k) -> str:
+        return f"# {k.help}\n" + (f"{k.name}=" if k.required else f"# (선택) {k.name}={k.default}")
+    channel = [f"## {c.label}" + (f"  {c.setup_url}" if c.setup_url else "") + "\n" + "\n".join(line(k) for k in c.env)
+               for c in all_channels().values() if c.env]
+    shared = [f"## {title}\n" + "\n".join(f"{k}=" for k in keys) for title, keys in SHARED_ENV]
+    head = "# tools/marketing/.env 로 복사해 쓸 채널의 값만 채운다. 이 파일은 `hub env-template` 으로 만든다."
+    return "\n\n".join([head, *channel, *shared]) + "\n"
+
+
+def write_template(a):
+    path = Path(__file__).resolve().parents[2] / "env.example"
+    path.write_text(env_template(), encoding="utf-8")
+    return {"written": str(path)}, 0
+
+
 COMMANDS = (
+    Command("delete", "게시된 홍보물을 채널에서 삭제", delete, (ID, (("--yes",), {"action": "store_true"}))),
+    Command("env-template", "env.example 다시 만들기", write_template),
     Command("create", "YAML/JSON 정의로 초안 만들기", create, ((("file",), {}),)),
     Command("list", "홍보물 목록", listing, ((("--status",), {"choices": store.STATUSES}), (("--channel",), {}))),
     Command("show", "홍보물 한 건 전체", lambda a: (store.get(a.id), 0), (ID,)),
