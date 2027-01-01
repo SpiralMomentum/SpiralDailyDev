@@ -3,6 +3,8 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import { builtinModules } from "node:module";
 
+const nodeModuleNames = builtinModules.filter((m) => !m.startsWith("_"));
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -11,12 +13,22 @@ const eslintConfig = defineConfig([
     files: ["src/**/*.{ts,tsx}"],
     ignores: ["src/**/*.test.{ts,tsx}"],
     rules: {
+      // 동적 import('node:fs')와 require()는 no-restricted-imports가 못 잡으므로 구문으로 막는다.
+      "no-restricted-syntax": [
+        "error",
+        ...[...nodeModuleNames, ...nodeModuleNames.map((m) => `node:${m}`)].map((name) => ({
+          selector: `ImportExpression[source.value="${name}"]`,
+          message: "Node 전용 모듈 금지: 웹 표준 API를 쓴다.",
+        })),
+        {
+          selector: 'CallExpression[callee.name="require"]',
+          message: "require 금지: ESM import를 쓴다(Node 모듈 로딩 우회 방지).",
+        },
+      ],
       "no-restricted-imports": [
         "error",
         {
-          paths: builtinModules
-            .filter((m) => !m.startsWith("_"))
-            .map((name) => ({
+          paths: nodeModuleNames.map((name) => ({
               name,
               message: "Node 전용 모듈 금지: 웹 표준 API를 쓴다(docs/operations/hosting-portability.md).",
             })),

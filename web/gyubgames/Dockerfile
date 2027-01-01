@@ -2,12 +2,12 @@
 # 어느 Node 서버로도 옮길 수 있음을 증명하는 standalone 빌드. 빌드 컨텍스트는 web/gyubgames.
 # 비밀 값은 넣지 않는다. 런타임 환경 변수(SITE_ENV, REDIRECT_HOST_SUFFIXES)는 실행 시 주입한다.
 
-FROM node:20-alpine AS deps
+FROM node:24-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 
-FROM node:20-alpine AS build
+FROM node:24-alpine AS build
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1 \
     NEXT_OUTPUT=standalone
@@ -15,7 +15,7 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build
 
-FROM node:20-alpine AS runner
+FROM node:24-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \

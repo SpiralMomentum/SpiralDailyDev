@@ -12,17 +12,21 @@ export interface DeployEnv {
   suffixes: readonly string[];
 }
 
+// 점으로 시작하고 라벨이 둘 이상(.vercel.app). 'vercel.app'은 evilvercel.app까지, '.com'은 정규 도메인까지 걸리므로 무시한다.
+const SUFFIX_RE = /^\.[a-z0-9-]+(\.[a-z0-9-]+)+$/;
+const SITE_HOST = new URL(SITE_ORIGIN).hostname;
+
 const SITE_ENVS: readonly string[] = ['production', 'preview', 'development'];
 
 /** 환경 변수 객체(process.env 등)에서 배포 설정을 읽는다. 순수 함수. */
 export function parseDeployEnv(env: Record<string, string | undefined>): DeployEnv {
-  const raw = env.SITE_ENV;
+  const raw = env.SITE_ENV?.trim();
   return {
     siteEnv: raw !== undefined && SITE_ENVS.includes(raw) ? (raw as SiteEnv) : undefined,
     suffixes: (env.REDIRECT_HOST_SUFFIXES ?? '')
       .split(',')
       .map((s) => s.trim().toLowerCase())
-      .filter(Boolean),
+      .filter((s) => SUFFIX_RE.test(s)),
   };
 }
 
@@ -37,6 +41,7 @@ export function canonicalRedirect(
 ): string | null {
   if (env.siteEnv !== 'production' || !host) return null;
   const hostname = host.split(':')[0].toLowerCase().replace(/\.$/, '');
+  if (hostname === SITE_HOST || hostname.endsWith(`.${SITE_HOST}`)) return null;
   if (!env.suffixes.some((s) => hostname.endsWith(s))) return null;
   return SITE_ORIGIN + (pathAndQuery.startsWith('/') ? pathAndQuery : `/${pathAndQuery}`);
 }

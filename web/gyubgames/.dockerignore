@@ -1,7 +1,7 @@
 node_modules
 .next
 .git
-.env*
+**/.env*
 test-results
 playwright-report
 docs
@@ -11,3 +11,6 @@ e2e-prod
 Dockerfile
 .dockerignore
 *.tsbuildinfo
+.vercel
+coverage
+out

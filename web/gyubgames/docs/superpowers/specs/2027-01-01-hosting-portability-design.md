@@ -24,7 +24,7 @@
    - 앱 소스(`src/**`, 테스트 제외)에서 Node 전용 모듈(`fs`, `path`, `child_process`, `node:*` 등) import 금지(ESLint `no-restricted-imports`). 서버 코드는 웹 표준 API(`fetch`, `Request`/`Response`, Web Crypto)만 쓴다. Cloudflare Workers 같은 비Node 런타임 대비.
 3. standalone / Docker:
    - `NEXT_OUTPUT=standalone`일 때만 `output: "standalone"`(Vercel 빌드에는 영향 없음).
-   - `Dockerfile`(멀티 스테이지, Node 20, 비root 사용자, `.next/standalone` + `.next/static` + `public` 복사), `.dockerignore`.
+   - `Dockerfile`(멀티 스테이지, Node 24(Node 20은 2026-04-30 EOL), 비root 사용자, `.next/standalone` + `.next/static` + `public` 복사), `.dockerignore`.
    - CI 잡: 이미지 빌드 → `SITE_ENV=production REDIRECT_HOST_SUFFIXES=.vercel.app`로 실행 → 기존 prod e2e(보안 헤더, CSP 위반 0, 쿠키 없음, 308)를 컨테이너 대상으로 실행.
    - `playwright.prod.config.ts`는 `E2E_BASE_URL`이 있으면 서버를 띄우지 않고 그 주소를 쓴다. 기본은 지금처럼 `next start`(새 환경 변수로).
 4. 계획 2 규칙(문서): 데이터 저장과 요청 횟수 제한은 인터페이스(포트) 뒤에 두고 구현(어댑터)만 호스팅별로 바꾼다.
