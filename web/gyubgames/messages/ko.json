@@ -1,0 +1,85 @@
+{
+  "Portal": {
+    "title": "미니게임 포털",
+    "brainPuzzleTitle": "두뇌 퍼즐"
+  },
+  "Game": {
+    "introTitle": "오늘의 두뇌 운동",
+    "intro": "1분 동안 숫자, 기억, 모양 퍼즐을 풀어요. 편한 난이도를 골라 주세요.",
+    "selectLevel": "난이도 선택",
+    "levelName": {
+      "1": "새싹",
+      "2": "산책",
+      "3": "도전",
+      "4": "고수",
+      "5": "달인"
+    },
+    "maxMistakes": "기회 {count}번",
+    "timeLeft": "남은 시간",
+    "timeValue": "{seconds}초",
+    "livesLeft": "기회 {count}번 남음",
+    "correctCount": "맞힌 수",
+    "correct": "잘하셨어요!",
+    "wrong": "괜찮아요, 다음 문제로 가요",
+    "howTo": {
+      "numberOrder": "1부터 차례대로 눌러 주세요",
+      "memoryGridShow": "빛나는 칸을 잘 봐 두세요",
+      "memoryGridRecall": "기억한 칸을 눌러 주세요",
+      "shapeMatch": "같은 모양끼리 옮겨 주세요",
+      "traceShape": "점선을 따라 한 번에 그려 주세요"
+    }
+  },
+  "Result": {
+    "title": {
+      "time": "수고하셨어요!",
+      "mistakes": "수고하셨어요! 기회를 다 쓰셨어요"
+    },
+    "score": "{count}문제",
+    "moreThanLast": "지난번보다 {diff}문제 더 맞혔어요",
+    "sameAsLast": "지난번과 같아요",
+    "bestIs": "최고 기록은 {best}문제예요",
+    "newBest": "최고 기록이에요!",
+    "retry": "한 번 더 하기",
+    "changeLevel": "다른 난이도 고르기"
+  },
+  "Theme": {
+    "toLarge": "가 큰 글씨로 보기",
+    "toDefault": "기본 화면으로 보기"
+  },
+  "Footer": {
+    "privacyLink": "개인정보 안내"
+  },
+  "Privacy": {
+    "metaTitle": "개인정보 안내",
+    "title": "개인정보 안내",
+    "intro": "이 사이트는 여러분의 정보를 최대한 적게 다뤄요. 쉽게 정리했어요.",
+    "noAccount": {
+      "title": "회원가입이 없어요",
+      "body": "이름이나 연락처 같은 개인정보를 받지 않아요."
+    },
+    "onDevice": {
+      "title": "이 기기에만 저장해요",
+      "body": "난이도별 점수(최고 기록과 지난번 기록), 무작위로 만든 기기 구분 번호, 고른 화면 테마는 이 기기의 브라우저에만 저장해요. 서버로 보내지 않아요. 브라우저 데이터를 지우면 함께 지워져요."
+    },
+    "cookie": {
+      "title": "쿠키는 쓰지 않아요",
+      "body": "쿠키를 쓰지 않아요. 언어는 주소(/ko, /en, /zh)로 정해져요."
+    },
+    "noAds": {
+      "title": "광고와 분석 도구가 없어요",
+      "body": "광고나 방문자 분석 도구를 쓰지 않아요."
+    },
+    "hosting": {
+      "title": "접속 기록",
+      "body": "사이트를 운영하는 호스팅 서비스(Vercel)와 도메인 서비스(Cloudflare)가 보안과 운영을 위해 접속 기록(IP 주소, 브라우저 정보)을 남길 수 있어요."
+    },
+    "changes": {
+      "title": "내용이 바뀌면",
+      "body": "바뀌면 이 페이지에서 알려 드릴게요. 시행일은 2027-01-01이에요."
+    },
+    "contact": {
+      "title": "문의",
+      "body": "궁금한 점은 아래 주소로 보내 주세요."
+    }
+  }
+}

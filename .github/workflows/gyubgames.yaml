@@ -1,0 +1,60 @@
+name: gyubgames
+
+on:
+  pull_request:
+    paths:
+      - "web/gyubgames/**"
+      - ".github/workflows/gyubgames.yaml"
+  push:
+    branches: [develop]
+    paths:
+      - "web/gyubgames/**"
+      - ".github/workflows/gyubgames.yaml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gyubgames-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: web/gyubgames
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: web/gyubgames/package-lock.json
+
+      - name: Install (exact lockfile)
+        run: npm ci --no-audit --no-fund
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type check
+        run: npx next typegen && npx tsc --noEmit
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Production build e2e (security headers, CSP, redirects)
+        run: npm run e2e:prod

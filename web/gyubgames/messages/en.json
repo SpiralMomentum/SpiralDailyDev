@@ -1,0 +1,85 @@
+{
+  "Portal": {
+    "title": "Mini Game Portal",
+    "brainPuzzleTitle": "Brain Puzzle"
+  },
+  "Game": {
+    "introTitle": "Today's Brain Workout",
+    "intro": "Spend one minute on number, memory and shape puzzles. Pick a level that feels comfortable.",
+    "selectLevel": "Choose a level",
+    "levelName": {
+      "1": "Sprout",
+      "2": "Stroll",
+      "3": "Challenge",
+      "4": "Expert",
+      "5": "Master"
+    },
+    "maxMistakes": "{count, plural, one {# chance} other {# chances}}",
+    "timeLeft": "Time left",
+    "timeValue": "{seconds} s",
+    "livesLeft": "{count, plural, one {# chance left} other {# chances left}}",
+    "correctCount": "Correct",
+    "correct": "Well done!",
+    "wrong": "That's okay, on to the next one",
+    "howTo": {
+      "numberOrder": "Tap the numbers in order, starting from 1",
+      "memoryGridShow": "Take a good look at the glowing squares",
+      "memoryGridRecall": "Tap the squares you remember",
+      "shapeMatch": "Move each shape to the one that matches",
+      "traceShape": "Trace along the dotted line in one stroke"
+    }
+  },
+  "Result": {
+    "title": {
+      "time": "Nice work!",
+      "mistakes": "Nice work! You've used all your chances"
+    },
+    "score": "{count} correct",
+    "moreThanLast": "{diff} more correct than last time",
+    "sameAsLast": "Same as last time",
+    "bestIs": "Your best is {best} correct",
+    "newBest": "That's your best!",
+    "retry": "Play once more",
+    "changeLevel": "Choose another level"
+  },
+  "Theme": {
+    "toLarge": "Larger text",
+    "toDefault": "Standard view"
+  },
+  "Footer": {
+    "privacyLink": "Privacy notice"
+  },
+  "Privacy": {
+    "metaTitle": "Privacy notice",
+    "title": "Privacy notice",
+    "intro": "This site handles as little of your information as possible. Here it is in plain words.",
+    "noAccount": {
+      "title": "No sign-up",
+      "body": "We do not ask for personal details such as your name or contact information."
+    },
+    "onDevice": {
+      "title": "Saved only on this device",
+      "body": "Your scores for each level (best and last), a randomly made device number, and the theme you chose are saved only in this device's browser. They are not sent to any server. If you clear your browser data, they are cleared too."
+    },
+    "cookie": {
+      "title": "No cookies",
+      "body": "We do not use cookies. Your language is decided by the address (/ko, /en, /zh)."
+    },
+    "noAds": {
+      "title": "No ads or analytics",
+      "body": "We do not use advertising or visitor analytics tools."
+    },
+    "hosting": {
+      "title": "Access logs",
+      "body": "The hosting service that runs this site (Vercel) and the domain service (Cloudflare) may keep access logs (IP address, browser information) for security and operation."
+    },
+    "changes": {
+      "title": "If this changes",
+      "body": "If anything changes, we will tell you on this page. This notice takes effect on 2027-01-01."
+    },
+    "contact": {
+      "title": "Contact",
+      "body": "Questions? Please write to the address below."
+    }
+  }
+}
