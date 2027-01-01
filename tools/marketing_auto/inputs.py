@@ -7,7 +7,7 @@ from typing import Iterable, Mapping
 
 import yaml
 
-from marketing_auto.bridge import AUTO_DIR, STYLES, default_copy, load_app
+from marketing_auto.bridge import AUTO_DIR, PREMIUM_STYLES, STYLES, default_copy, load_app
 
 _FACTS_DIR = AUTO_DIR / "facts"
 _VOICES_FILE = AUTO_DIR / "voices.yaml"
@@ -58,14 +58,18 @@ def existing_voices(app: Mapping) -> dict[str, list[dict]]:
     return {k: list(v) for k, v in voices.items() if not k.startswith(LEGACY_PREFIX)}
 
 
-def combos_for(app: Mapping, voice_names: Iterable[str]) -> list[tuple[str, str]]:
+def combos_for(app: Mapping, voice_names: Iterable[str],
+               only: Iterable[tuple[str, str]] | None = None) -> list[tuple[str, str]]:
     """렌더 조합. 카피 파일 combos 가 있으면 그 순서대로 voice_names 에 있는 것만,
     없으면 정렬된 말투 x 정렬된 스타일.
+    combos 에 적히지 않은 고급형 스타일은 only 로 지목했을 때만 뒤에 덧붙인다.
     (tools/marketing/audit.py 의 폴백은 STYLES 선언 순서를 쓰지만 여기서는 계획대로 정렬한다.)"""
     names = frozenset(voice_names)
     declared = _copy_data(app).get("combos")
     if declared:
-        return [(v, s) for v, s in declared if v in names]
+        listed = [(v, s) for v, s in declared if v in names]
+        asked = sorted({(v, s) for v, s in only or () if v in names and s in PREMIUM_STYLES})
+        return listed + [c for c in asked if c not in listed]
     return [(v, s) for v in sorted(names) for s in sorted(STYLES)]
 
 

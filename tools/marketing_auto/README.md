@@ -54,6 +54,31 @@ MKT_AUTO_LLM=command MKT_AUTO_LLM_CMD="claude -p" python3 tools/marketing_auto c
 
 `run.json` 의 `warnings_initial` 은 모델이 낸 그대로 쟀을 때, `warnings` 는 정리와 수정을 거친 뒤의 값이다. 한계: 9:16 에서 내용이 적은 화면은 빈 구간 경고가 남는다.
 
+## 고급형 스타일 (`premium/`)
+
+기존 스타일과 같은 경로(정리 -> 자동 수정 -> 렌더)를 쓰고, `premium/styles.py` 의 `PREMIUM_STYLES` 에 정의한다. 스타일에 `look` 이 있을 때만 배경, 캡션, 화면을 새로 그리므로 기존 스타일의 결과는 바뀌지 않는다.
+
+| 이름 | 모양 |
+|---|---|
+| `premium_flow` | 네 장을 가로지르는 물결 배경, 흰 테 기기, 가운데 정렬 |
+| `premium_editorial` | 종이 바탕, 명조 제목, 큰 숫자, 오른쪽 끝에 붙은 화면 |
+| `premium_studio3d` | 네 장 모두 각도가 다른 두께 있는 입체 기기 |
+| `premium_popout` | 브랜드 색 전면 바탕, 화면의 한 덩어리가 기기 앞으로 커져 나옴 |
+| `premium_night` | 어두운 바탕에 이어지는 빛, 앞뒤로 겹친 기기 두 대 |
+
+```bash
+python3 tools/marketing_auto run --app daily_memo --only facts:premium_flow --only facts:premium_studio3d
+```
+
+카피 파일에 `combos` 가 있는 앱(daily_memo)은 `--only` 로 지목할 때만, 없는 앱은 기본 실행에도 포함된다.
+
+글꼴은 `assets/fonts/` 에 원본 그대로 두며 둘 다 SIL OFL 1.1 (상업적 사용과 재배포 허용, 글꼴 단독 판매 금지)이다.
+
+| 파일 | 출처 | 라이선스 |
+|---|---|---|
+| `PretendardVariable.ttf` | https://github.com/orioncactus/pretendard | `Pretendard-LICENSE.txt` |
+| `Hahmlet.ttf` | https://github.com/google/fonts/tree/main/ofl/hahmlet | `Hahmlet-OFL.txt` |
+
 ## 설정
 
 기본값 < `tools/marketing_auto/.env` < 환경변수.

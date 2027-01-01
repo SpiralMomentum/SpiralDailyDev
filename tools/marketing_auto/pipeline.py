@@ -16,7 +16,7 @@ import yaml
 
 from marketing_auto.autofix.loop import ComboKey, ComboResult, apply_profile, build_preset, fix_combo, measure_all
 from marketing_auto.autofix.rules import Escalate
-from marketing_auto.bridge import MARKETING_DIR, STYLES, Motion, kind, load_app, render_to_files, render_video, shots_of
+from marketing_auto.bridge import MARKETING_DIR, STYLES, kind, load_app, motion_for, render_to_files, render_video, shots_of
 from marketing_auto.copygen.generate import VoiceResult, generate_copy, generate_voice
 from marketing_auto.inputs import Fact, combos_for, existing_voices, load_facts, load_voice_defs, video_combos
 from marketing_auto.llm import Provider
@@ -214,7 +214,7 @@ def _render(key: ComboKey, res: ComboResult, plan: Plan, after: Path) -> list[st
     preset = build_preset(key, res.slides, apply_profile(plan.app, res.profile_add), plan.style)
     if key.aspect == "9:16":
         out = after / f"{key.id}.mp4"
-        render_video(preset, shots, ASSETS_DIR, out, Motion())
+        render_video(preset, shots, ASSETS_DIR, out, motion_for(preset))
         return [out.name]
     return [row["file"] for row in render_to_files(preset, shots, after, ASSETS_DIR)]
 
@@ -229,7 +229,7 @@ def check_inputs(app_id: str, only: Sequence[tuple[str, str]] | None = None
                  ) -> tuple[dict, tuple[Fact, ...], dict[str, str], list[tuple[str, str]]]:
     """입력 단계: (앱 프로필, 사실, 말투 설명, 모든 말투의 조합). --only 가 틀리면 여기서 ValueError."""
     app, facts, descs = load_inputs(app_id)
-    declared = combos_for(app, descs)
+    declared = combos_for(app, descs, only)
     select_combos(declared, declared, only)
     return app, facts, descs, declared
 
@@ -245,7 +245,7 @@ def run(app_id: str, provider: Provider, out_dir: Path, work_dir: Path, *,
     log(f"카피 생성: {', '.join(descs)}")
     voices = generate_copy(counter, app, descs, facts)
     slides = {v: r.slides for v, r in voices.items() if r.slides is not None}
-    combos = select_combos(declared, combos_for(app, slides), only)
+    combos = select_combos(declared, combos_for(app, slides, only), only)
     work = Path(work_dir) / app_id
     _write_yaml(work / "copy.yaml", copy_doc(slides, combos, {}))
 

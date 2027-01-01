@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Mapping, Sequence
 
 from marketing_auto.autofix.loop import ComboKey, build_preset, measure_all
-from marketing_auto.bridge import Motion, load_app, render_to_files, render_video, shots_of
+from marketing_auto.bridge import load_app, motion_for, render_to_files, render_video, shots_of
 from marketing_auto.inputs import combos_for, existing_voices
 from marketing_auto.pipeline import ASSETS_DIR, _fresh_dir, combo_keys, select_combos
 
@@ -18,7 +18,7 @@ from marketing_auto.pipeline import ASSETS_DIR, _fresh_dir, combo_keys, select_c
 def _render(key: ComboKey, preset: Mapping, shots: Sequence[Path], out: Path) -> list[str]:
     if key.aspect == "9:16":
         target = out / f"{key.id}.mp4"
-        render_video(preset, shots, ASSETS_DIR, target, Motion())
+        render_video(preset, shots, ASSETS_DIR, target, motion_for(preset))
         return [target.name]
     return [row["file"] for row in render_to_files(preset, shots, out, ASSETS_DIR)]
 
@@ -36,7 +36,7 @@ def render_before(app_id: str, out_dir: Path, *, only: Sequence[tuple[str, str]]
     t0 = time.monotonic()
     app = load_app(app_id)
     voices = existing_voices(app)
-    declared = combos_for(app, voices)
+    declared = combos_for(app, voices, only)
     combos = select_combos(declared, declared, only)
     shots = shots_of(app)
     before = _fresh_dir(Path(out_dir) / app_id / "before")

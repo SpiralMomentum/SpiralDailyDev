@@ -19,12 +19,14 @@ from marketing_auto.bridge import measure_slide, style_preset, vertical
 from marketing_auto.inputs import Fact
 from marketing_auto.normalize.crops import clean_end, clean_starts, side_crop
 from marketing_auto.normalize.headline import fit_size, shape_slide
+from marketing_auto.premium.lift import blank_top, starts_item
 from template.checks import load_focus
 
 DUP_OVERLAP = 0.7          # 두 장의 보이는 부분이 이보다 많이 겹치면 같은 그림으로 본다
 HEAD_PX, CAPTION_MARGIN_PCT = 72, 7   # variations.style_template 의 기본값
 SUFFIX = "__plan"
 MIN_FACT_MATCH = 2
+LOOK_PROBE, SHORT, SKEW = 0.77, 0.5, 40
 
 Window = tuple[int, int, int, int]   # 스크린샷 원본 px
 
@@ -74,10 +76,13 @@ def _need(style: Mapping, aspect: str, width: int) -> int:
 def windows(path: str, style: Mapping, aspect: str, card_bg: str = "#FFFFFF") -> list[Window]:
     """한 스크린샷에서 쓸 수 있는 크롭 후보."""
     w, h = Image.open(path).size
-    need = _need(style, aspect, w)
+    # 고급형은 좁힌 뒤에 실제로 보일 높이로 좌우를 잰다 (안 보일 아래쪽 버튼 때문에 한쪽만 좁혀지는 것을 막는다)
+    probes = [_need(style, aspect, x) for x in ((round(w * LOOK_PROBE), w) if style.get("look") else (w,))]
     out = []
-    for y in clean_starts(path, 0, w):
+    for y, need in ((y, n) for y in clean_starts(path, 0, w) for n in probes):
         x0, x1 = side_crop(path, y, min(h, y + need), card_bg)
+        if style.get("look") and abs(x0 - (w - x1)) > SKEW:      # 한쪽을 더 좁히면 화면이 치우쳐 보인다
+            x0, x1 = 0, w
         for top in ([y] if (x0, x1) == (0, w) else [t for t in clean_starts(path, x0, x1) if abs(t - y) < 200]):
             n = _need(style, aspect, x1 - x0)
             end = min(h, top + n)
@@ -107,6 +112,15 @@ def _focus_part(path: str, win: Window) -> float:
     return 0.0 if not f else max(0, min(f[3], win[3]) - max(f[1], win[1])) / max(1, min(f[3] - f[1], win[3] - win[1]))
 
 
+def _look_faults(style: Mapping, aspect: str, path: str, win: Window, reused: bool) -> tuple[int, bool]:
+    """고급형에서만 보는 흠: (처음 쓰는 화면인데 핵심 위젯이 안 보임 + 기기를 절반도 못 채움 + 위쪽이 빔, 항목 중간부터 시작함)."""
+    if not style.get("look"):
+        return 0, False
+    hidden = not reused and load_focus(path) is not None and _focus_part(path, win) < 0.5
+    short = win[3] - win[1] < SHORT * _need(style, aspect, win[2] - win[0])
+    return hidden + 2 * short + blank_top(path, win), not starts_item(path, win[1])
+
+
 def _with_screens(slide: Mapping, front: str, back: str | None) -> dict:
     base = {k: v for k, v in slide.items() if k != "with"}
     return {**base, "screen": front, **({"with": [back]} if back else {})}
@@ -115,6 +129,7 @@ def _with_screens(slide: Mapping, front: str, back: str | None) -> dict:
 def normalize(slides: Sequence[Mapping], app: Mapping, facts: Sequence[Fact], shots: Sequence[Path],
               plain: Sequence[Path], style: Mapping, aspect: str = "1:1") -> tuple[tuple[dict, ...], dict, dict]:
     """(정리한 장들, 크롭을 더한 앱 프로필, 글자 크기를 맞춘 스타일). shots 는 초점 정보가 있는 원본, plain 은 strip_focus 사본."""
+    app = {**app, "font": style.get("font", app["font"])}
     size, width = int(style.get("h_px", HEAD_PX)), round(1080 * (1 - 2 * CAPTION_MARGIN_PCT / 100))
     shaped = [shape_slide(s, app["name"], width, size, app["font"]) for s in slides]
     # 쪽 번호(위 6%)는 제목(위 8%)과 겹치므로 끈다
@@ -149,7 +164,8 @@ def normalize(slides: Sequence[Mapping], app: Mapping, facts: Sequence[Fact], sh
                 entry = _entry(shot, win, sizes[shot])
                 warns = warnings_of(i, _with_screens(slide, front, back if behind else None),
                                     {front: entry, **({back: behind} if behind else {})})
-                score = (rank, warns + (seen > DUP_OVERLAP), warns,
+                lost, torn = _look_faults(style, aspect, str(shots[shot]), win, any(s == shot for s, _ in used))
+                score = (rank, warns + (seen > DUP_OVERLAP) + lost + torn, warns, torn,
                          hint is not None and not win[1] <= hint <= win[3],
                          -round(_focus_part(str(shots[shot]), win), 1), round(seen, 2), win[1])
                 if best is None or score < best[0]:
