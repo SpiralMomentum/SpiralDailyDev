@@ -43,3 +43,8 @@ yarn-error.log*
 next-env.d.ts
 /test-results/
 /playwright-report/
+
+# 보안 리뷰 보고서 등 비공개 문서 (공개 저장소에 올리지 않는다. 원본은 ~/gyubgames-private)
+/docs/private/
+*security-review*.md
+*security-fix-report*.md

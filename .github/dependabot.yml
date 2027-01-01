@@ -7,3 +7,12 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+
+  - package-ecosystem: "npm"
+    directory: "/web/gyubgames"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      gyubgames-minor-patch:
+        update-types: ["minor", "patch"]
