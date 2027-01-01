@@ -1,8 +1,15 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { setRequestLocale } from 'next-intl/server';
 import { use } from 'react';
+import { localeAlternates } from '@/lib/site';
 import { DIFFICULTY_RULES, type DifficultyLevel } from '@/game/difficulty';
+
+export async function generateMetadata({ params }: PageProps<'/[locale]/games/brain-puzzle'>): Promise<Metadata> {
+  const { locale } = await params;
+  return { alternates: localeAlternates(locale, '/games/brain-puzzle') };
+}
 
 const LEVELS: readonly DifficultyLevel[] = [1, 2, 3, 4, 5];
 
