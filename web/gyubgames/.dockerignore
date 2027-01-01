@@ -1,0 +1,16 @@
+node_modules
+.next
+.git
+**/.env*
+test-results
+playwright-report
+docs
+e2e
+e2e-prod
+.superpowers
+Dockerfile
+.dockerignore
+*.tsbuildinfo
+.vercel
+coverage
+out
