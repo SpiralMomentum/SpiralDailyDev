@@ -6,7 +6,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { routing } from '@/i18n/routing';
 import { SiteFooter } from '@/components/site/SiteFooter';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
-import { SITE_ORIGIN } from '@/lib/site';
+import { SITE_ORIGIN } from '@/lib/deploy';
 import { THEME_INIT_SCRIPT } from '@/lib/theme';
 import '../globals.css';
 

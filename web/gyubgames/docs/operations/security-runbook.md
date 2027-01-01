@@ -20,7 +20,7 @@ gyubgames.com을 운영하면서 지키는 보안 수칙과 사고 대응 순서
 
 - Vercel 프로젝트 Root Directory: `web/gyubgames`.
 - Vercel Deployment Protection: 미리보기(Preview) 배포는 로그인한 사람만 보게 한다.
-- 환경 변수: 지금은 필요 없다. 생기면 Vercel 환경 변수에만 두고 저장소에는 절대 커밋하지 않는다.
+- 환경 변수(비밀 아님): Production `SITE_ENV=production`, `REDIRECT_HOST_SUFFIXES=.vercel.app`, Preview `SITE_ENV=preview`. 자세한 표는 `hosting-portability.md`. 비밀 값이 생기면 Vercel 환경 변수에만 두고 저장소에는 절대 커밋하지 않는다.
 - Cloudflare DNS: Vercel로 가는 레코드는 프록시를 끈 DNS only(회색 구름)로 둔다. 켜면 Cloudflare 쿠키가 붙어 개인정보 안내("쿠키를 쓰지 않아요")와 어긋나고, Vercel과 이중 프록시가 된다.
 - 배포 후 확인: `curl -sI https://gyubgames.com/ko`로 보안 헤더(CSP, HSTS, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy)와 `set-cookie` 없음을 확인한다.
 

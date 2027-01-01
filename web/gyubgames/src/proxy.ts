@@ -1,14 +1,14 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import createMiddleware from 'next-intl/middleware';
 import { routing } from './i18n/routing';
-import { canonicalRedirect } from './lib/site';
+import { canonicalRedirect, parseDeployEnv } from './lib/deploy';
 
 const intlMiddleware = createMiddleware(routing);
 
 export default function proxy(request: NextRequest) {
   const target = canonicalRedirect(
     request.headers.get('host'),
-    process.env.VERCEL_ENV,
+    parseDeployEnv(process.env),
     request.nextUrl.pathname + request.nextUrl.search,
   );
   if (target) return NextResponse.redirect(target, 308);
