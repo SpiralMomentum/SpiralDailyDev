@@ -62,8 +62,8 @@
       "body": "Your scores for each level (best and last), a randomly made device number, and the theme you chose are saved only in this device's browser. They are not sent to any server. If you clear your browser data, they are cleared too."
     },
     "cookie": {
-      "title": "Just one cookie",
-      "body": "We use one cookie, NEXT_LOCALE, to remember your language."
+      "title": "No cookies",
+      "body": "We do not use cookies. Your language is decided by the address (/ko, /en, /zh)."
     },
     "noAds": {
       "title": "No ads or analytics",
