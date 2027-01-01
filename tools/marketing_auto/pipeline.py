@@ -21,6 +21,7 @@ from marketing_auto.copygen.generate import VoiceResult, generate_copy, generate
 from marketing_auto.inputs import Fact, combos_for, existing_voices, load_facts, load_voice_defs, video_combos
 from marketing_auto.llm import Provider
 from marketing_auto.normalize import normalize, strip_focus
+from marketing_auto.styles import AUTO_STYLES
 
 ASSETS_DIR = MARKETING_DIR / "assets"
 OVERFLOW = "caption_overflow"
@@ -68,7 +69,7 @@ def make_planner(app: Mapping, facts: Sequence[Fact], shots: Sequence[Path], pla
         return Plan(tuple(slides), app, STYLES[key.style], tuple(shots))
 
     def planned(key: ComboKey, slides: Sequence[dict]) -> Plan:
-        done, prof, style = normalize(slides, app, facts, shots, plain, STYLES[key.style], key.aspect)
+        done, prof, style = normalize(slides, app, facts, shots, plain, AUTO_STYLES[key.style], key.aspect)
         return Plan(done, prof, style, tuple(plain))
     return raw if plain is None else planned
 
