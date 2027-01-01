@@ -50,6 +50,9 @@ jobs:
       - name: Type check
         run: npx next typegen && npx tsc --noEmit
 
+      - name: Portability check (no Vercel-only dependencies)
+        run: npm run check:portability
+
       - name: Unit tests
         run: npm test
 
@@ -58,3 +61,45 @@ jobs:
 
       - name: Production build e2e (security headers, CSP, redirects)
         run: npm run e2e:prod
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: web/gyubgames/package-lock.json
+
+      - name: Build image (standalone)
+        run: docker build -t gyubgames:ci .
+
+      - name: Run container
+        run: |
+          docker run -d --name gyubgames -p 3100:3000 \
+            -e SITE_ENV=production -e REDIRECT_HOST_SUFFIXES=.vercel.app \
+            gyubgames:ci
+          for i in $(seq 1 30); do
+            curl -fsS -o /dev/null http://localhost:3100/ko && exit 0
+            sleep 2
+          done
+          docker logs gyubgames
+          exit 1
+
+      - name: Install (exact lockfile, for Playwright)
+        run: npm ci --no-audit --no-fund
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Production e2e against the container
+        run: E2E_BASE_URL=http://localhost:3100 npm run e2e:prod
+
+      - name: Container logs on failure
+        if: failure()
+        run: docker logs gyubgames
