@@ -1,11 +1,25 @@
 {
   "Portal": {
-    "title": "Mini Game Portal",
-    "brainPuzzleTitle": "Brain Puzzle"
+    "title": "Mini Game Portal"
+  },
+  "Games": {
+    "brain-puzzle": {
+      "title": "Brain Puzzle",
+      "introTitle": "Today's Brain Workout",
+      "intro": "Spend one minute on number, memory and shape puzzles. Pick a level that feels comfortable."
+    },
+    "ice-cream-stack": {
+      "title": "Ice Cream Stack",
+      "introTitle": "Ice Cream Stack",
+      "intro": "Spend one minute stacking ice cream to match the one on the left. Pick a level that feels comfortable."
+    },
+    "one-stroke": {
+      "title": "One-Stroke Drawing",
+      "introTitle": "One-Stroke Drawing",
+      "intro": "Spend one minute drawing each picture by passing every line exactly once. Pick a level that feels comfortable."
+    }
   },
   "Game": {
-    "introTitle": "Today's Brain Workout",
-    "intro": "Spend one minute on number, memory and shape puzzles. Pick a level that feels comfortable.",
     "selectLevel": "Choose a level",
     "levelName": {
       "1": "Sprout",
@@ -26,8 +40,26 @@
       "memoryGridShow": "Take a good look at the glowing squares",
       "memoryGridRecall": "Tap the squares you remember",
       "shapeMatch": "Move each shape to the one that matches",
-      "traceShape": "Trace along the dotted line in one stroke"
+      "traceShape": "Trace along the dotted line in one stroke",
+      "iceCream": "Match the left cone, from the bottom up",
+      "oneStroke": "Pass along every line exactly once"
     }
+  },
+  "IceCream": {
+    "target": "Copy this",
+    "mine": "Yours",
+    "flavor": {
+      "strawberry": "Strawberry",
+      "vanilla": "Vanilla",
+      "chocolate": "Chocolate",
+      "mint": "Mint",
+      "blueberry": "Blueberry",
+      "mango": "Mango"
+    }
+  },
+  "OneStroke": {
+    "dot": "Dot in row {row}, column {col}",
+    "restart": "Start over"
   },
   "Result": {
     "title": {

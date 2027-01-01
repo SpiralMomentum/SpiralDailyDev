@@ -3,7 +3,7 @@ import { createRng } from '@/game/rng';
 import { PUZZLES, checkAnswer } from './registry';
 import type { PuzzleKind } from './types';
 
-const KINDS: PuzzleKind[] = ['numberOrder', 'memoryGrid', 'shapeMatch', 'traceShape'];
+const KINDS: PuzzleKind[] = ['numberOrder', 'memoryGrid', 'shapeMatch', 'traceShape', 'iceCream', 'oneStroke'];
 
 describe('registry', () => {
   it('모든 종류가 등록되어 있고 kind가 일치한다', () => {

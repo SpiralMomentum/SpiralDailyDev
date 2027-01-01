@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { DIFFICULTY_RULES, type DifficultyLevel } from '@/game/difficulty';
+import type { GameId } from '@/game/games';
 import { checkAnswer } from '@/game/puzzles/registry';
 import { initRun, runReducer } from '@/game/run';
-import { getBrowserStorage, loadLocal, recordBest, recordLast, saveLocal } from '@/lib/localStore';
+import { getBrowserStorage, loadLocal, recordBest, recordLast, saveLocal, scoresOf } from '@/lib/localStore';
 import { PuzzleView } from '@/components/puzzles/PuzzleView';
 import { Hud } from './Hud';
 import { ResultView } from './ResultView';
@@ -14,6 +15,7 @@ const TICK_MS = 250;
 const FEEDBACK_MS = 400;
 
 export interface PlayScreenProps {
+  game?: GameId;
   level: DifficultyLevel;
   seed: number;
   /** 테스트에서 주입한다. 기본값은 performance.now. */
@@ -23,15 +25,15 @@ export interface PlayScreenProps {
 
 const defaultNow = () => performance.now();
 
-export function PlayScreen({ level, seed, now = defaultNow, onRetry }: PlayScreenProps) {
+export function PlayScreen({ game = 'brain-puzzle', level, seed, now = defaultNow, onRetry }: PlayScreenProps) {
   const t = useTranslations('Game');
-  const [state, dispatch] = useReducer(runReducer, undefined, () => initRun(seed, level));
+  const [state, dispatch] = useReducer(runReducer, undefined, () => initRun(seed, level, game));
   const [feedback, setFeedback] = useState<'correct' | 'wrong' | null>(null);
   // 기억 단계가 끝난(recall) 문제의 번호. 문제가 바뀌면 자동으로 show로 돌아간다.
   const [recallIndex, setRecallIndex] = useState<number | null>(null);
   const startRef = useRef<number | null>(null);
   const [previous] = useState(() => {
-    const data = loadLocal(getBrowserStorage());
+    const data = scoresOf(loadLocal(getBrowserStorage()), game);
     return { best: data.bestByLevel[level], last: data.lastByLevel[level] };
   });
 
@@ -69,8 +71,9 @@ export function PlayScreen({ level, seed, now = defaultNow, onRetry }: PlayScree
   useEffect(() => {
     if (!ended) return;
     const storage = getBrowserStorage();
-    saveLocal(storage, recordLast(recordBest(loadLocal(storage), level, state.correct), level, state.correct));
-  }, [ended, level, state.correct]);
+    const score = state.correct;
+    saveLocal(storage, recordLast(recordBest(loadLocal(storage), level, score, game), level, score, game));
+  }, [ended, game, level, state.correct]);
 
   const onAnswer = (answer: unknown) => {
     if (feedback || ended) return;
@@ -84,6 +87,7 @@ export function PlayScreen({ level, seed, now = defaultNow, onRetry }: PlayScree
     return (
       <main className="mx-auto w-full max-w-3xl px-[10px] pb-4 pt-1 sm:px-4">
         <ResultView
+          game={game}
           score={score}
           reason={ended}
           previousLast={previous.last}

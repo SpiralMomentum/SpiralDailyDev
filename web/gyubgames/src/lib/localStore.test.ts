@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { STORE_KEY, getBrowserStorage, loadLocal, recordBest, recordLast, saveLocal } from '@/lib/localStore';
+import { STORE_KEY, getBrowserStorage, loadLocal, recordBest, recordLast, saveLocal, scoresOf } from '@/lib/localStore';
 
 describe('localStore', () => {
   beforeEach(() => localStorage.clear());
@@ -132,6 +132,24 @@ describe('localStore', () => {
   it('비정규 키("03")는 버린다', () => {
     localStorage.setItem(STORE_KEY, '{"version":2,"anonId":"a","bestByLevel":{"03":9,"3":7}}');
     expect(loadLocal(localStorage).bestByLevel).toEqual({ 3: 7 });
+  });
+
+  it('게임별 기록은 서로 섞이지 않고, 기존 두뇌 퍼즐 기록을 지킨다', () => {
+    localStorage.setItem(STORE_KEY, '{"version":2,"anonId":"a","bestByLevel":{"1":5},"lastByLevel":{"1":4}}');
+    const d = recordLast(recordBest(loadLocal(localStorage), 1, 2, 'one-stroke'), 1, 2, 'one-stroke');
+    saveLocal(localStorage, d);
+    const saved = loadLocal(localStorage);
+    expect(scoresOf(saved)).toMatchObject({ bestByLevel: { 1: 5 }, lastByLevel: { 1: 4 } });
+    expect(scoresOf(saved, 'one-stroke')).toEqual({ bestByLevel: { 1: 2 }, lastByLevel: { 1: 2 } });
+    expect(scoresOf(saved, 'ice-cream-stack')).toEqual({ bestByLevel: {}, lastByLevel: {} });
+  });
+
+  it('otherGames의 모르는 게임과 잘못된 값은 버린다', () => {
+    localStorage.setItem(
+      STORE_KEY,
+      '{"version":2,"anonId":"a","otherGames":{"x":{},"one-stroke":5,"ice-cream-stack":{"bestByLevel":{"1":-1,"2":3}}}}',
+    );
+    expect(loadLocal(localStorage).otherGames).toEqual({ 'ice-cream-stack': { bestByLevel: { 2: 3 }, lastByLevel: {} } });
   });
 
   describe('crypto.randomUUID가 없을 때', () => {

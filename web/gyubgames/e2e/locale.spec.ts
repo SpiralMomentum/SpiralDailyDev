@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { GAME_IDS } from '../src/game/games';
 
 for (const browserLocale of ['ko-KR', 'en-US', 'zh-CN']) {
   test.describe(`루트 리다이렉트 (브라우저 언어 ${browserLocale})`, () => {
@@ -24,9 +25,6 @@ for (const [locale, lang] of [
   test(`${locale} 첫 화면`, async ({ page }) => {
     await page.goto(`/${locale}`);
     await expect(page.locator('html')).toHaveAttribute('lang', lang);
-    await expect(page.getByRole('link', { name: /.+/ }).first()).toHaveAttribute(
-      'href',
-      `/${locale}/games/brain-puzzle`,
-    );
+    for (const game of GAME_IDS) await expect(page.locator(`main a[href="/${locale}/games/${game}"]`)).toBeVisible();
   });
 }

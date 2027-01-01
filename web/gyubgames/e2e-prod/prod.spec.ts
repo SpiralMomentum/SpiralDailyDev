@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { generateQuestion } from '../src/game/run';
+import { solveOneStroke } from '../src/game/puzzles/oneStroke.solver';
 import type { MemoryGridQ, NumberOrderQ, PuzzleKind, ShapeMatchQ, TraceShapeQ } from '../src/game/puzzles/types';
 
 const EXPECTED = {
@@ -195,6 +196,24 @@ for (const kind of kinds) {
     await expect(page).toHaveURL(/\/ko\/games\/brain-puzzle\/play\?level=1$/);
     await expect(page.getByTestId('hud-correct')).toHaveText('0');
     await solve(page, seed);
+    await expect(page.getByTestId('hud-correct')).toHaveText('1');
+    await settle(page);
+    expect(violations, violations.join('\n')).toEqual([]);
+  });
+}
+
+for (const [game, title] of [['ice-cream-stack', '아이스크림 쌓기'], ['one-stroke', '한붓그리기']] as const) {
+  test(`CSP 위반 0건: ${game} 한 문제를 푼다`, async ({ page }) => {
+    const violations = await watchCsp(page);
+    await forceSeed(page, 7);
+    await page.goto('/ko');
+    await page.getByRole('link', { name: title }).click();
+    await expect(page).toHaveTitle(title);
+    await page.getByRole('link', { name: /새싹/ }).click();
+    await expect(page.getByTestId('hud-correct')).toHaveText('0');
+    const q = generateQuestion(7, 1, 0, game);
+    if (q.kind === 'iceCream') for (const f of q.layers) await page.locator(`[data-flavor="${f}"]`).click();
+    if (q.kind === 'oneStroke') for (const n of solveOneStroke(q)) await page.locator(`[data-node="${n}"]`).click();
     await expect(page.getByTestId('hud-correct')).toHaveText('1');
     await settle(page);
     expect(violations, violations.join('\n')).toEqual([]);

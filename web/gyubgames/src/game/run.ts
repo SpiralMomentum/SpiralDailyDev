@@ -1,10 +1,10 @@
 import { DIFFICULTY_RULES, isDifficultyLevel, type DifficultyLevel } from './difficulty';
+import { GAME_KINDS, type GameId } from './games';
 import { PUZZLES, checkAnswer } from './puzzles/registry';
-import type { PuzzleKind, Question } from './puzzles/types';
+import type { Question } from './puzzles/types';
 import { createRng, deriveSeed } from './rng';
 
-/** 순서가 바뀌면 같은 seed의 문제 열이 달라지므로 고정한다. */
-const KINDS: readonly PuzzleKind[] = ['numberOrder', 'memoryGrid', 'shapeMatch', 'traceShape'];
+const DEFAULT_GAME: GameId = 'brain-puzzle';
 
 /** 서버 재생 비용 상한. */
 const MAX_LOG_ENTRIES = 2000;
@@ -21,6 +21,7 @@ export interface AnswerEntry {
 export type EndReason = 'time' | 'mistakes';
 
 export interface RunState {
+  game: GameId;
   seed: number;
   level: DifficultyLevel;
   index: number;
@@ -37,18 +38,24 @@ export type RunAction =
   | { type: 'tick'; atMs: number };
 
 /** 문제는 index만으로 결정된다. 이전 답과 무관하다. */
-export function generateQuestion(seed: number, level: DifficultyLevel, index: number): Question {
+export function generateQuestion(
+  seed: number,
+  level: DifficultyLevel,
+  index: number,
+  game: GameId = DEFAULT_GAME,
+): Question {
   const rng = createRng(deriveSeed(seed, index));
-  const kind = rng.pick(KINDS);
+  const kind = rng.pick(GAME_KINDS[game]);
   return PUZZLES[kind].generate(rng, level) as Question;
 }
 
-export function initRun(seed: number, level: DifficultyLevel): RunState {
+export function initRun(seed: number, level: DifficultyLevel, game: GameId = DEFAULT_GAME): RunState {
   return {
+    game,
     seed,
     level,
     index: 0,
-    question: generateQuestion(seed, level, 0),
+    question: generateQuestion(seed, level, 0, game),
     log: [],
     correct: 0,
     mistakes: 0,
@@ -82,7 +89,7 @@ export function runReducer(state: RunState, action: RunAction): RunState {
   return {
     ...state,
     index,
-    question: generateQuestion(state.seed, state.level, index),
+    question: generateQuestion(state.seed, state.level, index, state.game),
     log: [...state.log, { index: state.index, answer: action.answer, atMs: action.atMs }],
     correct,
     mistakes,
@@ -127,11 +134,17 @@ function allEntriesWellFormed(log: readonly unknown[]): boolean {
 }
 
 /** 서버가 클라이언트 로그를 처음부터 재생해 점수를 다시 계산한다. 어떤 입력에도 던지지 않는다. */
-export function scoreRun(seed: number, level: DifficultyLevel, log: AnswerEntry[]): ScoreResult {
+export function scoreRun(
+  seed: number,
+  level: DifficultyLevel,
+  log: AnswerEntry[],
+  game: GameId = DEFAULT_GAME,
+): ScoreResult {
   if (
     typeof seed !== 'number' ||
     !Number.isFinite(seed) ||
     !isDifficultyLevel(level) ||
+    !Object.hasOwn(GAME_KINDS, game) ||
     !Array.isArray(log) ||
     log.length > MAX_LOG_ENTRIES ||
     !allEntriesWellFormed(log)
@@ -140,7 +153,7 @@ export function scoreRun(seed: number, level: DifficultyLevel, log: AnswerEntry[
   }
 
   const { timeLimitMs, minAnswerMs } = DIFFICULTY_RULES[level];
-  let state = initRun(seed, level);
+  let state = initRun(seed, level, game);
   let prevAt = 0;
   let tooFast = 0;
 

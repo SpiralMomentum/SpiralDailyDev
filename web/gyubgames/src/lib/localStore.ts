@@ -1,12 +1,21 @@
 import { isDifficultyLevel, type DifficultyLevel } from '@/game/difficulty';
+import { GAME_IDS, type GameId } from '@/game/games';
 
 export const STORE_KEY = 'mgp.v2';
 
-export interface LocalData {
-  version: 2;
-  anonId: string;
+export interface GameScores {
   bestByLevel: Partial<Record<DifficultyLevel, number>>;
   lastByLevel: Partial<Record<DifficultyLevel, number>>;
+}
+
+const FIRST_GAME = 'brain-puzzle';
+type OtherGameId = Exclude<GameId, typeof FIRST_GAME>;
+
+/** 맨 위의 bestByLevel/lastByLevel은 첫 게임(두뇌 퍼즐) 기록이다. 기존 기록을 지키려고 그대로 둔다. */
+export interface LocalData extends GameScores {
+  version: 2;
+  anonId: string;
+  otherGames: Partial<Record<OtherGameId, GameScores>>;
   nickname: string | null;
 }
 
@@ -43,6 +52,7 @@ function createDefault(anonId?: string): LocalData {
     anonId: anonId ?? generateId(),
     bestByLevel: {},
     lastByLevel: {},
+    otherGames: {},
     nickname: null,
   };
 }
@@ -63,6 +73,16 @@ function parseLocal(raw: unknown): LocalData {
   const data = createDefault(anonId);
   copyScores(raw.bestByLevel, data.bestByLevel);
   copyScores(raw.lastByLevel, data.lastByLevel);
+  if (isRecord(raw.otherGames)) {
+    for (const id of GAME_IDS) {
+      const source = id === FIRST_GAME ? undefined : raw.otherGames[id];
+      if (id === FIRST_GAME || !isRecord(source)) continue;
+      const scores: GameScores = { bestByLevel: {}, lastByLevel: {} };
+      copyScores(source.bestByLevel, scores.bestByLevel);
+      copyScores(source.lastByLevel, scores.lastByLevel);
+      data.otherGames[id] = scores;
+    }
+  }
   if (typeof raw.nickname === 'string') data.nickname = raw.nickname;
   return data;
 }
@@ -87,14 +107,24 @@ export function saveLocal(storage: Storage | null, data: LocalData): void {
   }
 }
 
-export function recordBest(data: LocalData, level: DifficultyLevel, score: number): LocalData {
-  const current = data.bestByLevel[level];
-  if (current !== undefined && current >= score) return data;
-  return { ...data, bestByLevel: { ...data.bestByLevel, [level]: score } };
+export function scoresOf(data: LocalData, game: GameId = FIRST_GAME): GameScores {
+  return game === FIRST_GAME ? data : (data.otherGames[game] ?? { bestByLevel: {}, lastByLevel: {} });
 }
 
-export function recordLast(data: LocalData, level: DifficultyLevel, score: number): LocalData {
-  return { ...data, lastByLevel: { ...data.lastByLevel, [level]: score } };
+function withScores(data: LocalData, game: GameId, patch: Partial<GameScores>): LocalData {
+  if (game === FIRST_GAME) return { ...data, ...patch };
+  return { ...data, otherGames: { ...data.otherGames, [game]: { ...scoresOf(data, game), ...patch } } };
+}
+
+export function recordBest(data: LocalData, level: DifficultyLevel, score: number, game: GameId = FIRST_GAME): LocalData {
+  const { bestByLevel } = scoresOf(data, game);
+  const current = bestByLevel[level];
+  if (current !== undefined && current >= score) return data;
+  return withScores(data, game, { bestByLevel: { ...bestByLevel, [level]: score } });
+}
+
+export function recordLast(data: LocalData, level: DifficultyLevel, score: number, game: GameId = FIRST_GAME): LocalData {
+  return withScores(data, game, { lastByLevel: { ...scoresOf(data, game).lastByLevel, [level]: score } });
 }
 
 export function getBrowserStorage(): Storage | null {
