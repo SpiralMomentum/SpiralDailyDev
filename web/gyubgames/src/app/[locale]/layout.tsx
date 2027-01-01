@@ -4,7 +4,9 @@ import { notFound } from 'next/navigation';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { routing } from '@/i18n/routing';
+import { SiteFooter } from '@/components/site/SiteFooter';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
+import { SITE_ORIGIN } from '@/lib/site';
 import { THEME_INIT_SCRIPT } from '@/lib/theme';
 import '../globals.css';
 
@@ -23,7 +25,7 @@ export async function generateMetadata({
 }: LayoutProps<'/[locale]'>): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'Portal' });
-  return { title: t('title') };
+  return { metadataBase: new URL(SITE_ORIGIN), title: t('title') };
 }
 
 export default async function LocaleLayout({
@@ -50,6 +52,7 @@ export default async function LocaleLayout({
             <ThemeToggle />
           </header>
           {children}
+          <SiteFooter locale={locale} />
         </NextIntlClientProvider>
       </body>
     </html>
