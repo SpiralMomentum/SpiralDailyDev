@@ -52,6 +52,8 @@ MKT_AUTO_LLM=command MKT_AUTO_LLM_CMD="claude -p" python3 tools/marketing_auto c
 | 화면 수 | 나란히 놓지 않는다. 겹침 스타일은 항상 서로 다른 스크린샷 두 장이다 |
 | 쪽 번호 | 제목과 겹쳐서 끈다 |
 
+3D 스타일(`cover_3d`, `cover_3d_dark`, `cover_3d_stack`)은 네 장 모두 입체다. 기존 렌더러는 표지(와 마지막 장)만 입체이므로 `styles.py` 에서 덮어쓴다. `--raw-layout` 은 기존 각도를 쓴다.
+
 `run.json` 의 `warnings_initial` 은 모델이 낸 그대로 쟀을 때, `warnings` 는 정리와 수정을 거친 뒤의 값이다. 한계: 9:16 에서 내용이 적은 화면은 빈 구간 경고가 남는다.
 
 ## 설정
