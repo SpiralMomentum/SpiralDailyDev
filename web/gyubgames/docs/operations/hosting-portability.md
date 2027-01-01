@@ -25,6 +25,7 @@
 ## Vercel 설정 (바뀌는 것은 환경 변수뿐)
 - Production: `SITE_ENV=production`, `REDIRECT_HOST_SUFFIXES=.vercel.app`
 - Preview: `SITE_ENV=preview` (`REDIRECT_HOST_SUFFIXES`는 없어도 된다)
+- 빌드 건너뛰기(Ignored Build Step / 루트 폴더 변경 없으면 건너뛰기)를 켜 두면, 환경 변수만 바꾼 뒤의 Redeploy는 "Canceled"로 끝난다(마지막 커밋에 `web/gyubgames` 변경이 없으므로). 그때는 설정을 잠시 Automatic으로 돌려 Redeploy하고 다시 켜거나, `web/gyubgames`를 바꾸는 커밋으로 배포한다.
 - 적용 순서(중요): 1) Vercel에 Production/Preview 환경 변수를 먼저 설정, 2) 코드를 merge/배포(Vercel 환경 변수 변경은 새 배포부터 적용되므로 변수 설정 후의 배포여야 한다. 이미 떠 있는 배포에는 적용되지 않는다), 3) 확인: `curl -sI -H 'Host: <project>.vercel.app' https://<deployment-url>/ko`가 308이고 Location이 `https://gyubgames.com/ko`인지 본다.
 - 이 변수들이 없으면 `*.vercel.app` 리다이렉트가 꺼진다. 배포 후 실제 `*.vercel.app` 주소가 308로 정규 도메인에 가는지 확인한다.
 
