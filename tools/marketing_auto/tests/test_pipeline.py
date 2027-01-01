@@ -100,15 +100,16 @@ class RunTest(unittest.TestCase):
         self.assertIsInstance(d["seconds"], float)
         self.assertEqual(d["ok"], not any(any(c["warnings"]) for c in d["combos"]))
         for c in d["combos"]:
-            self.assertEqual(set(c), {"id", "aspect", "files", "fixes", "escalations", "warnings_initial",
+            self.assertEqual(set(c), {"id", "aspect", "files", "slides", "fixes", "escalations", "warnings_initial",
                                       "metrics_initial", "warnings", "metrics"})
             self.assertEqual(len(c["warnings_initial"]), 4)
             self.assertEqual(len(c["metrics"]), 4)
         contain = next(c for c in d["combos"] if c["id"] == "facts_screen_contain_1x1")
         self.assertTrue(contain["warnings_initial"][2])  # 노출 높이 경고가 처음엔 있었다
         crop = next(c for c in d["combos"] if c["id"] == "mutter_screen_crop_1x1")
-        self.assertEqual([(e["slide"], e["reason"]) for e in crop["escalations"]],
-                         [(3, "side_margin: 수정 규칙 없음")])
+        # 템플릿 정리 전에는 마지막 장에 수정 규칙이 없는 좌우 여백 경고가 있었고, 정리 뒤에는 없다
+        self.assertTrue(crop["warnings_initial"][3])
+        self.assertEqual((crop["escalations"], crop["warnings"]), ([], [[], [], [], []]))
 
     def test_work_files(self):
         w = self.work / APP_ID
@@ -151,7 +152,7 @@ class RegenTest(unittest.TestCase):
         provider = FixtureProvider(responses)
         calls = []
 
-        def fake_fix(key, slides, profile, shots):
+        def fake_fix(key, slides, profile, shots, style=None):
             calls.append((key.id, tuple(s["headline"] for s in slides)))
             return fix_side_effect(key, slides, len(calls))
 
@@ -334,7 +335,7 @@ class CliRenderErrorTest(unittest.TestCase):
         out, err = io.StringIO(), io.StringIO()
         with tempfile.TemporaryDirectory() as d, \
                 mock.patch.object(pipeline, "fix_combo",
-                                  side_effect=lambda k, sl, p, sh: _result(k, sl, regen=False)), \
+                                  side_effect=lambda k, sl, p, sh, style=None: _result(k, sl, regen=False)), \
                 mock.patch.object(pipeline, "measure_all", return_value=[{"metrics": {}, "warnings": []}] * 4), \
                 mock.patch.object(pipeline, "render_to_files", side_effect=exc), \
                 contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):

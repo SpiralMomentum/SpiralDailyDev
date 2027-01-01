@@ -17,11 +17,12 @@ class OllamaProvider:
         self.host = host.rstrip("/")
         self.model = model
         self.seed = seed
-        self.cache_tag = f"{model}@seed{seed}@{self.host}"
+        self.cache_tag = f"{model}@seed{seed}@{self.host}@nothink"
 
     def generate(self, messages: list[dict], schema: dict) -> str:
         body = json.dumps({
             "model": self.model, "messages": messages, "format": schema, "stream": False,
+            "think": False,    # 켜면 qwen3 가 생각을 끝내지 못해 시간 초과가 났다 (온도 0 이라 재시도해도 같다)
             "options": {"temperature": 0, "seed": self.seed},
         }, ensure_ascii=False).encode("utf-8")
         req = urllib.request.Request(

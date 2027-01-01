@@ -33,6 +33,14 @@ class LintTest(unittest.TestCase):
     def has(self, slides, kw, facts=frozenset({2})):
         self.assertTrue(any(kw in e for e in lint(slides, facts)), lint(slides, facts))
 
+    def test_screen_name_leak(self):
+        name = next(iter(SCREENS))
+        bad = ok_slides()
+        bad[0] = {**bad[0], "body": f"화면: {name}"}
+        errs = lint(bad)
+        self.assertEqual(sum("화면 이름" in e for e in errs), 2)
+        self.assertFalse(any("화면 이름" in e for e in lint(ok_slides())))
+
     def test_ok(self):
         self.assertEqual(lint(ok_slides()), [])
 

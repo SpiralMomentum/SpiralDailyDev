@@ -58,7 +58,10 @@ def _user_prompt(app: Mapping, voice: str, voice_desc: str,
         f"앱 이름: {app['name']}",
         f"말투: {voice} - {voice_desc}",
         "사실 목록:",
-        *(f"- {f.text} (화면: {f.screen})" for f in facts),
+        *(f"{n}. {f.text}" for n, f in enumerate(facts, 1)),
+        # 화면 이름을 사실 문장 끝에 붙이면 작은 모델이 문구에 그대로 베낀다
+        "각 사실이 보이는 화면 (screen 필드에만 쓰고 headline, body 에는 쓰지 않는다):",
+        *(f"{n}번 사실 = {f.screen}" for n, f in enumerate(facts, 1)),
         "쓸 수 있는 화면 이름: " + ", ".join(_screen_names(app)),
     ]
     if errors:

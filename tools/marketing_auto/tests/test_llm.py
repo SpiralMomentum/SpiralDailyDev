@@ -100,7 +100,7 @@ class OllamaTest(unittest.TestCase):
         path, body = self.server.received[0]
         self.assertEqual(path, "/api/chat")
         self.assertEqual(body, {
-            "model": "m1", "messages": MSGS, "format": schema, "stream": False,
+            "model": "m1", "messages": MSGS, "format": schema, "stream": False, "think": False,
             "options": {"temperature": 0, "seed": 7},
         })
 
@@ -132,7 +132,7 @@ class OllamaTest(unittest.TestCase):
         self.assertIn("시간 초과", str(cm.exception))
 
     def test_cache_tag(self):
-        self.assertEqual(OllamaProvider("http://h:1/", "m", 7).cache_tag, "m@seed7@http://h:1")
+        self.assertEqual(OllamaProvider("http://h:1/", "m", 7).cache_tag, "m@seed7@http://h:1@nothink")
         self.assertEqual(CommandProvider("claude -p").cache_tag, "claude -p")
 
     def test_unreachable(self):

@@ -12,6 +12,7 @@ from typing import Callable, Mapping, Sequence
 
 from marketing_auto.autofix.rules import Escalate, Fix, candidates
 from marketing_auto.bridge import STYLES, kind, measure_slide, style_preset, vertical
+from marketing_auto.normalize.headline import settle_caption
 
 REGEN_KEY = "__regen__"
 
@@ -50,9 +51,12 @@ def apply_profile(profile: Mapping, profile_add: Mapping[str, dict]) -> dict:
     return {**profile, "screens": {**profile["screens"], **profile_add}}
 
 
-def build_preset(key: ComboKey, slides: Sequence[dict], profile: Mapping) -> dict:
-    preset = style_preset(key.id, list(slides), profile, STYLES[key.style])
-    return vertical(preset) if key.aspect == "9:16" else preset
+def build_preset(key: ComboKey, slides: Sequence[dict], profile: Mapping, style: Mapping | None = None) -> dict:
+    """style 을 주지 않으면 기존 스타일 그대로 (normalize 층은 글자 크기 등을 맞춘 스타일을 준다)."""
+    style = STYLES[key.style] if style is None else style
+    flat = style_preset(key.id, list(slides), profile, style)
+    preset = vertical(flat) if key.aspect == "9:16" else flat
+    return settle_caption(preset) if style.get("settle_caption") and style["visual"] == "screen" else preset
 
 
 def measure_all(preset: Mapping, shots: Sequence[Path]) -> list[dict]:
@@ -99,11 +103,11 @@ def _next_warning(rows: Sequence[Mapping], skipped: frozenset) -> tuple[int, str
 
 
 def fix_combo(key: ComboKey, slides: Sequence[dict], profile: Mapping, shots: Sequence[Path],
-              *, max_rounds: int = 4) -> ComboResult:
+              *, max_rounds: int = 4, style: Mapping | None = None) -> ComboResult:
     """한 조합의 경고를 규칙 후보로 고친다. 라운드 = 경고 하나 처리 (그 경고의 후보를 채택까지 차례로 시도).
     후보는 지연 생성되므로 채택 뒤의 후보는 계산하지 않는다."""
     def measure(state: _State) -> list[dict]:
-        return measure_all(build_preset(key, state.slides, apply_profile(profile, state.profile_add)), shots)
+        return measure_all(build_preset(key, state.slides, apply_profile(profile, state.profile_add), style), shots)
 
     band_cache: dict[tuple[int, str], float] = {}   # 수정을 채택하면 새로 비운다 (상태가 바뀌므로)
 
@@ -112,7 +116,7 @@ def fix_combo(key: ComboKey, slides: Sequence[dict], profile: Mapping, shots: Se
             if (i, name) not in band_cache:
                 trial = _State(_replace(state.slides, i, _with_target(state.slides[i], name)), state.profile_add)
                 prof = apply_profile(profile, trial.profile_add)
-                row = measure_slide(build_preset(key, trial.slides, prof), i, shots)
+                row = measure_slide(build_preset(key, trial.slides, prof, style), i, shots)
                 band_cache[(i, name)] = row["metrics"].get("empty_band_pct", float("inf"))
             return band_cache[(i, name)]
         return empty_band

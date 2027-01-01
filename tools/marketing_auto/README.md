@@ -29,6 +29,7 @@ python3 tools/marketing_auto compare --app daily_memo   # 생성 -> 자동 수�
 python3 tools/marketing_auto run --app luck_insight     # 리포트 없이 소재만
 python3 tools/marketing_auto copy --app world_of_beast  # 카피만 stdout
 python3 tools/marketing_auto compare --app daily_memo --only mutter:text_only   # 조합 일부만
+python3 tools/marketing_auto run --app daily_memo --raw-layout   # 템플릿 정리를 끄고 모델이 낸 그대로 배치 (비교용)
 MKT_AUTO_MODEL=gemma3:12b python3 tools/marketing_auto compare --app daily_memo # 모델 교체
 MKT_AUTO_LLM=command MKT_AUTO_LLM_CMD="claude -p" python3 tools/marketing_auto compare --app daily_memo
 ```
@@ -37,6 +38,21 @@ MKT_AUTO_LLM=command MKT_AUTO_LLM_CMD="claude -p" python3 tools/marketing_auto c
 - 종료 코드: 0 경고 없음, 1 경고 남음 또는 실행 오류, 2 입력 오류 또는 모델 사용 불가 (compare 는 리포트를 만들면 0)
 - 산출물: `work/`, `out/` (gitignore). `out/<app>/` 은 실행마다 덮어쓴다.
 - 응답 캐시는 `work/llm_cache` 에 모델별로 따로 쌓인다.
+
+## 템플릿 정리 (`normalize/`)
+
+모델은 문구와 '어느 화면인지' 만 정하고, 모양은 코드가 정한다. 어떤 모델을 쓰든 배치가 같아지게 하는 층이다. 글자는 바꾸지 않는다.
+
+| 항목 | 규칙 |
+|---|---|
+| 제목 | 줄바꿈이 없으면 두 줄로 나누고(7자 미만은 한 줄), 강조가 없으면 한 구절을 고른다. 세 줄이 되면 한 벌의 글자 크기를 함께 줄인다 (72 -> 최소 56px) |
+| 한 줄 제목 | 캡션을 한 줄만큼 내려 본문과 카드 위치를 다른 장과 맞춘다 |
+| 본문 | 강조와 줄바꿈을 없앤다 |
+| 크롭 | 글자나 앱바 띠가 잘리지 않는 자리에서만 시작하고, 앞 장과 겹치지 않는 부분을 먼저 고른다 |
+| 화면 수 | 나란히 놓지 않는다. 겹침 스타일은 항상 서로 다른 스크린샷 두 장이다 |
+| 쪽 번호 | 제목과 겹쳐서 끈다 |
+
+`run.json` 의 `warnings_initial` 은 모델이 낸 그대로 쟀을 때, `warnings` 는 정리와 수정을 거친 뒤의 값이다. 한계: 9:16 에서 내용이 적은 화면은 빈 구간 경고가 남는다.
 
 ## 설정
 

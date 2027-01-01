@@ -39,6 +39,11 @@ def _add_llm_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--work", type=Path, default=WORK_DIR, help=argparse.SUPPRESS)
 
 
+def _add_raw_layout(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--raw-layout", action="store_true",
+                   help="템플릿 정리를 끄고 모델이 고른 화면과 줄바꿈을 그대로 쓴다 (비교용)")
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="marketing_auto", description="마케팅 소재 자동 생성 파이프라인")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -46,12 +51,14 @@ def build_parser() -> argparse.ArgumentParser:
     _add_llm_args(run)
     run.add_argument("--only", action="append", metavar="VOICE:STYLE", help="이 1:1 조합만 (여러 번 가능)")
     run.add_argument("--out", type=Path, default=OUT_DIR, help=argparse.SUPPRESS)
+    _add_raw_layout(run)
     _add_llm_args(sub.add_parser("copy", help="카피만 생성해 stdout"))
     cmp = sub.add_parser("compare", help="기존 구조 대비 전후 비교 리포트")
     _add_llm_args(cmp)
     cmp.add_argument("--only", action="append", metavar="VOICE:STYLE", help="이 1:1 조합만 (여러 번 가능)")
     cmp.add_argument("--reuse-after", action="store_true", help="out/<app>/after/run.json 을 그대로 쓴다")
     cmp.add_argument("--out", type=Path, default=OUT_DIR, help=argparse.SUPPRESS)
+    _add_raw_layout(cmp)
     return p
 
 
@@ -99,7 +106,7 @@ def _prepare_run(args: argparse.Namespace) -> Callable[[], tuple[dict, int]]:
     pipeline.check_inputs(args.app, only)
 
     def execute() -> tuple[dict, int]:
-        doc = pipeline.run(args.app, provider, args.out, args.work, only=only, log=_log)
+        doc = pipeline.run(args.app, provider, args.out, args.work, only=only, log=_log, plan=not args.raw_layout)
         summary = {k: doc[k] for k in ("ok", "app", "provider", "model", "llm_calls", "regenerations",
                                        "fixes_applied", "escalated", "seconds")}
         run_json = args.out / args.app / "after" / "run.json"
@@ -137,7 +144,7 @@ def _prepare_compare(args: argparse.Namespace) -> Callable[[], tuple[dict, int]]
 
     def execute() -> tuple[dict, int]:
         if provider is not None:
-            pipeline.run(args.app, provider, args.out, args.work, only=only, log=_log)
+            pipeline.run(args.app, provider, args.out, args.work, only=only, log=_log, plan=not args.raw_layout)
         _log("전(기존 구조) 렌더")
         before = baseline.render_before(args.app, args.out, only=only)
         after = json.loads((after_dir / "run.json").read_text(encoding="utf-8"))

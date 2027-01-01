@@ -126,7 +126,7 @@ class LoopTest(unittest.TestCase):
     def test_no_adopt_when_other_slide_count_grows(self):
         # 실제 측정은 장마다 kind 가 한 번씩만 나와 '같은 kind 개수 증가' 를 만들 수 없어
         # 측정과 프리셋도 가짜로 바꾼다. 장 0 수정이 장 1 경고를 같은 kind 로 하나 더 만든다.
-        def fake_preset(key, slides, profile):
+        def fake_preset(key, slides, profile, style=None):
             return {"slides": list(slides)}
 
         def fake_measure(preset, shots):

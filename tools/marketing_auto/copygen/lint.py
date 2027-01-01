@@ -63,6 +63,13 @@ def _app_name_errors(i: int, text: str, app_name: str) -> list[str]:
     return errs
 
 
+def _leak_errors(i: int, text: str, screens: Mapping[str, Mapping]) -> list[str]:
+    """프롬프트에만 쓰는 화면 이름이 카피에 새어 나왔는가 (예: '화면: pick')."""
+    names = [n for n in screens if re.search(rf"(?<![A-Za-z0-9_]){re.escape(n)}(?![A-Za-z0-9_])", text)]
+    label = ["화면:"] if re.search(r"화면\s?:", text) else []
+    return [f"slide[{i}]: 프롬프트의 화면 이름 '{w}' 를 문구에 쓰지 않는다" for w in [*label, *names]]
+
+
 def _as_list(value) -> list[str]:
     if value is None:
         return []
@@ -127,6 +134,7 @@ def _lint_slide(i: int, slide: Mapping, screens: Mapping[str, Mapping],
             errs.append(f"slide[{i}]: 금지어 '{word}'")
 
     errs.extend(_app_name_errors(i, joined, app_name))
+    errs.extend(_leak_errors(i, joined, screens))
 
     shown = _as_list(slide["screen"])
     if not shown:

@@ -1,4 +1,4 @@
-"""run 파이프라인: 카피 생성 -> 조합별 자동 수정 -> (R6 이면 말투 재생성 1회) -> 렌더 -> run.json.
+"""run 파이프라인: 카피 생성 -> 템플릿 정리(normalize) -> 조합별 자동 수정 -> (R6 이면 말투 재생성 1회) -> 렌더 -> run.json.
 
 순수 함수(조합 고르기, 재생성 사유, run.json 조립)와 부수효과(모델 호출, 측정, 렌더, 파일 쓰기)를 나눈다.
 결과 dict 는 run.json 내용과 같고, `seconds` 를 빼면 같은 입력에 대해 항상 같다.
@@ -16,10 +16,11 @@ import yaml
 
 from marketing_auto.autofix.loop import ComboKey, ComboResult, apply_profile, build_preset, fix_combo, measure_all
 from marketing_auto.autofix.rules import Escalate
-from marketing_auto.bridge import MARKETING_DIR, Motion, kind, load_app, render_to_files, render_video, shots_of
+from marketing_auto.bridge import MARKETING_DIR, STYLES, Motion, kind, load_app, render_to_files, render_video, shots_of
 from marketing_auto.copygen.generate import VoiceResult, generate_copy, generate_voice
 from marketing_auto.inputs import Fact, combos_for, existing_voices, load_facts, load_voice_defs, video_combos
 from marketing_auto.llm import Provider
+from marketing_auto.normalize import normalize, strip_focus
 
 ASSETS_DIR = MARKETING_DIR / "assets"
 OVERFLOW = "caption_overflow"
@@ -47,6 +48,33 @@ class CountingProvider:
     def generate(self, messages: list[dict], schema: dict) -> str:
         self.calls += 1
         return self.inner.generate(messages, schema)
+
+
+@dataclasses.dataclass(frozen=True)
+class Plan:
+    """한 조합을 그리는 데 필요한 것: 장, 크롭이 더해진 프로필, 스타일, 스크린샷."""
+    slides: tuple[dict, ...]
+    app: Mapping
+    style: Mapping
+    shots: tuple[Path, ...]
+
+
+Planner = Callable[[ComboKey, Sequence[dict]], Plan]
+
+
+def make_planner(app: Mapping, facts: Sequence[Fact], shots: Sequence[Path], plain: Sequence[Path] | None) -> Planner:
+    """plain(초점 정보 없는 사본)이 있으면 템플릿 정리를 하고, None 이면 모델이 낸 그대로 쓴다."""
+    def raw(key: ComboKey, slides: Sequence[dict]) -> Plan:
+        return Plan(tuple(slides), app, STYLES[key.style], tuple(shots))
+
+    def planned(key: ComboKey, slides: Sequence[dict]) -> Plan:
+        done, prof, style = normalize(slides, app, facts, shots, plain, STYLES[key.style], key.aspect)
+        return Plan(done, prof, style, tuple(plain))
+    return raw if plain is None else planned
+
+
+def _fix(key: ComboKey, plan: Plan) -> ComboResult:
+    return fix_combo(key, plan.slides, plan.app, plan.shots, style=plan.style)
 
 
 # --- 입력 ---
@@ -109,8 +137,9 @@ def voice_entry(r: VoiceResult) -> dict:
 
 
 def combo_entry(key: ComboKey, res: ComboResult, initial: Sequence[Mapping], files: Sequence[str]) -> dict:
+    """warnings_initial 은 모델이 낸 카피 그대로 쟀을 때, warnings 는 정리와 수정을 거친 뒤의 값이다."""
     return {
-        "id": key.id, "aspect": key.aspect, "files": list(files),
+        "id": key.id, "aspect": key.aspect, "files": list(files), "slides": list(res.slides),
         "fixes": list(res.fixes), "escalations": [dataclasses.asdict(e) for e in res.escalations],
         "warnings_initial": [list(r["warnings"]) for r in initial],
         "metrics_initial": [r["metrics"] for r in initial],
@@ -162,24 +191,27 @@ def _fresh_dir(path: Path) -> Path:
 
 
 def _regen(provider: Provider, app: Mapping, voice: str, desc: str, facts: Sequence[Fact],
-           affected: Mapping[ComboKey, ComboResult], shots: Sequence[Path]) -> tuple[VoiceResult | None, dict]:
+           affected: Mapping[ComboKey, ComboResult], planner: Planner) -> tuple[VoiceResult | None, dict, dict]:
     """말투 하나를 넘친 장 정보와 함께 1회 재생성하고, 그 말투의 요청 조합만 다시 고친다.
     재생성이 실패하거나 다시 넘치면 R6 보고를 덧붙인다.
-    넘친 장을 찾지 못하면(고칠 점 없음) 재생성하지 않고 (None, R6 보고 slide=-1) 을 돌려준다."""
+    넘친 장을 찾지 못하면(고칠 점 없음) 재생성하지 않고 (None, R6 보고 slide=-1, {}) 을 돌려준다.
+    셋째 값은 새 카피로 다시 만든 조합별 Plan."""
     errors = regen_errors(i for r in affected.values() for i in overflow_slides(r))
     if not errors:
         return None, {k: dataclasses.replace(r, escalations=r.escalations + (Escalate("R6", -1, "", R6_NO_SLIDE),))
-                      for k, r in affected.items()}
+                      for k, r in affected.items()}, {}
     vr = generate_voice(provider, app, voice, desc, facts, initial_errors=errors,
                         max_attempts=R6_ATTEMPTS)
     if vr.slides is None:
-        return vr, {k: with_r6_escalations(r, R6_REGEN_FAILED) for k, r in affected.items()}
-    refixed = {k: fix_combo(k, vr.slides, app, shots) for k in affected}
-    return vr, {k: with_r6_escalations(r, R6_STILL) if r.regen_requested else r for k, r in refixed.items()}
+        return vr, {k: with_r6_escalations(r, R6_REGEN_FAILED) for k, r in affected.items()}, {}
+    plans = {k: planner(k, vr.slides) for k in affected}
+    refixed = {k: _fix(k, p) for k, p in plans.items()}
+    return vr, {k: with_r6_escalations(r, R6_STILL) if r.regen_requested else r for k, r in refixed.items()}, plans
 
 
-def _render(key: ComboKey, res: ComboResult, app: Mapping, shots: Sequence[Path], after: Path) -> list[str]:
-    preset = build_preset(key, res.slides, apply_profile(app, res.profile_add))
+def _render(key: ComboKey, res: ComboResult, plan: Plan, after: Path) -> list[str]:
+    shots = plan.shots
+    preset = build_preset(key, res.slides, apply_profile(plan.app, res.profile_add), plan.style)
     if key.aspect == "9:16":
         out = after / f"{key.id}.mp4"
         render_video(preset, shots, ASSETS_DIR, out, Motion())
@@ -203,8 +235,9 @@ def check_inputs(app_id: str, only: Sequence[tuple[str, str]] | None = None
 
 
 def run(app_id: str, provider: Provider, out_dir: Path, work_dir: Path, *,
-        only: Sequence[tuple[str, str]] | None = None, log: Log = _quiet) -> dict:
-    """앱 하나의 소재를 만든다. 반환값 = out/<app>/after/run.json 내용."""
+        only: Sequence[tuple[str, str]] | None = None, log: Log = _quiet, plan: bool = True) -> dict:
+    """앱 하나의 소재를 만든다. 반환값 = out/<app>/after/run.json 내용.
+    plan=False 면 템플릿 정리(normalize)를 건너뛰고 모델이 낸 그대로 배치한다 (비교용)."""
     t0 = time.monotonic()
     app, facts, descs, declared = check_inputs(app_id, only)  # 모델을 부르기 전에 입력 오류를 낸다
     counter = CountingProvider(provider)
@@ -219,19 +252,22 @@ def run(app_id: str, provider: Provider, out_dir: Path, work_dir: Path, *,
     keys = combo_keys(combos)
     shots = shots_of(app)
     initial = {k: measure_all(build_preset(k, slides[k.voice], app), shots) for k in keys}
+    planner = make_planner(app, facts, shots, strip_focus(shots, work / "shots") if plan else None)
+    plans: dict[ComboKey, Plan] = {}
     results: dict[ComboKey, ComboResult] = {}
     for k in keys:
         log(f"수정: {k.id}")
-        results = {**results, k: fix_combo(k, slides[k.voice], app, shots)}
+        plans = {**plans, k: planner(k, slides[k.voice])}
+        results = {**results, k: _fix(k, plans[k])}
 
     regens: dict[str, VoiceResult] = {}
     for v in slides:
         affected = {k: r for k, r in results.items() if k.voice == v and r.regen_requested}
         if affected:
             log(f"재생성: {v}")
-            vr, updated = _regen(counter, app, v, descs[v], facts, affected, shots)
+            vr, updated, replanned = _regen(counter, app, v, descs[v], facts, affected, planner)
             regens = {**regens, v: vr} if vr is not None else regens
-            results = {**results, **updated}
+            results, plans = {**results, **updated}, {**plans, **replanned}
     if any(r.slides is not None for r in regens.values()):
         _write_yaml(work / "copy.yaml",
                     copy_doc(slides, combos, {v: r.slides for v, r in regens.items() if r.slides is not None}))
@@ -240,7 +276,7 @@ def run(app_id: str, provider: Provider, out_dir: Path, work_dir: Path, *,
     entries = []
     for k in keys:
         log(f"렌더: {k.id}")
-        entries.append(combo_entry(k, results[k], initial[k], _render(k, results[k], app, shots, after)))
+        entries.append(combo_entry(k, results[k], initial[k], _render(k, results[k], plans[k], after)))
     videos = [f for e in entries if e["aspect"] == "9:16" for f in e["files"]]
     _write_fixes(work / "fixes.jsonl", results)
 
