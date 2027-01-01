@@ -1,0 +1,213 @@
+@import "tailwindcss";
+
+/* 테마: <html data-theme="pastel|large">. 컴포넌트는 고정 색 대신 아래 토큰만 쓴다. */
+:root,
+[data-theme="pastel"] {
+  --bg: #fdf2f8;
+  --surface: #ffffff;
+  --ink: #3b1d4a;
+  --ink-soft: #6b21a8;
+  --accent: #7c3aed;
+  --accent-ink: #ffffff;
+  --accent-shadow: #5b21b6;
+  --tile: #fde68a;
+  --tile-ink: #3b1d4a;
+  --tile-line: #fde68a;
+  --tile-shadow: #f59e0b;
+  --done: #86efac;
+  --done-ink: #3b1d4a;
+  --done-line: #86efac;
+  --done-shadow: #16a34a;
+  --lit-line: #3b1d4a;
+  --line: #f9a8d4;
+  --bad: #b91c1c;
+  --good: #166534;
+  --border-w: 0px;
+  --border-color: transparent;
+  --shadow-y: 5px;
+  --radius-card: 20px;
+  --radius-tile: 20px;
+  --radius-btn: 18px;
+  --font-scale: 1;
+  --tile-cq: 13cqw;
+  --tile-max: 58px;
+}
+
+[data-theme="large"] {
+  --bg: #fffbeb;
+  --surface: #ffffff;
+  --ink: #111111;
+  --ink-soft: #111111;
+  --accent: #1d4ed8;
+  --accent-ink: #ffffff;
+  --accent-shadow: transparent;
+  --tile: #ffffff;
+  --tile-ink: #111111;
+  --tile-line: #111111;
+  --tile-shadow: transparent;
+  --done: #1d4ed8;
+  --done-ink: #ffffff;
+  --done-line: #1d4ed8;
+  --done-shadow: transparent;
+  --lit-line: #111111;
+  --line: #111111;
+  --bad: #b91c1c;
+  --good: #166534;
+  --border-w: 3px;
+  --border-color: #111111;
+  --shadow-y: 0px;
+  --radius-card: 14px;
+  --radius-tile: 14px;
+  --radius-btn: 12px;
+  --font-scale: 1.3;
+  --tile-cq: 17cqw;
+  --tile-max: 70px;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-tile: var(--tile);
+  --color-tile-ink: var(--tile-ink);
+  --color-done: var(--done);
+  --color-done-ink: var(--done-ink);
+  --color-line: var(--line);
+  --color-bad: var(--bad);
+  --color-good: var(--good);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html {
+  font-size: calc(16px * var(--font-scale));
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: calc(18px * var(--font-scale));
+}
+
+/* 큰 글씨 테마는 움직임이 전혀 없다(reduced-motion 설정과 별개). */
+[data-theme="large"] *,
+[data-theme="large"] *::before,
+[data-theme="large"] *::after {
+  transition: none !important;
+  animation: none !important;
+}
+
+/* 컴포넌트 규칙은 components 레이어에 두어 Tailwind 유틸리티(border-4, ring-4 등)가 이기게 한다. */
+@layer components {
+  /* 카드(흰 면): pastel은 분홍 아래 그림자, large는 검은 테두리 */
+  .card {
+    background: var(--surface);
+    color: var(--ink);
+    border: var(--border-w) solid var(--border-color);
+    border-radius: var(--radius-card);
+    box-shadow: 0 var(--shadow-y) 0 var(--line);
+  }
+
+  /* 버튼/링크 버튼 */
+  .btn,
+  .btn-alt,
+  .theme-toggle {
+    border: var(--border-w) solid var(--border-color);
+    border-radius: var(--radius-btn);
+  }
+  .btn {
+    background: var(--accent);
+    color: var(--accent-ink);
+    box-shadow: 0 var(--shadow-y) 0 var(--accent-shadow);
+  }
+  .btn-alt,
+  .theme-toggle {
+    background: var(--surface);
+    color: var(--ink-soft);
+    box-shadow: 0 var(--shadow-y) 0 var(--line);
+  }
+
+  /* 퍼즐 타일: 크기는 보드 폭(container query)에 맞추되 48px 밑으로 내려가지 않는다 */
+  .board {
+    container-type: inline-size;
+  }
+  .tile-size {
+    width: clamp(48px, var(--tile-cq), var(--tile-max));
+    height: clamp(48px, var(--tile-cq), var(--tile-max));
+  }
+  .tile {
+    position: relative; /* 체크 표시 기준. absolute 등 유틸리티가 이긴다 */
+    background: var(--tile);
+    color: var(--tile-ink);
+    border: var(--border-w) solid var(--tile-line);
+    border-radius: var(--radius-tile);
+    box-shadow: 0 var(--shadow-y) 0 var(--tile-shadow);
+  }
+  [data-theme="large"] .tile {
+    border-width: 4px;
+  }
+  [data-theme="pastel"] .tile:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 var(--tile-shadow);
+    transition: transform 0.08s;
+  }
+  .tile-lit,
+  .tile-done {
+    background: var(--done);
+    color: var(--done-ink);
+    border-color: var(--done-line);
+    box-shadow: 0 var(--shadow-y) 0 var(--done-shadow);
+  }
+  /* 켜진 칸은 색 말고 굵은 어두운 테두리로도 구분한다(WCAG 1.4.11) */
+  .tile-lit {
+    border: 4px solid var(--lit-line);
+  }
+  /* 숫자 타일은 원. 지름이 보드의 17% 이하라 중심 거리 18% 규칙이면 겹치지 않는다 */
+  .tile-round {
+    border-radius: 9999px;
+  }
+  /* 테마 토글 문구: 두 문구를 모두 그리고 html[data-theme]로 하나만 보인다(첫 페인트부터 맞다) */
+  .toggle-label-to-default {
+    display: none;
+  }
+  [data-theme="large"] .toggle-label-to-default {
+    display: inline;
+  }
+  [data-theme="large"] .toggle-label-to-large {
+    display: none;
+  }
+  /* 누른 타일의 체크 표시(장식, 큰 글씨 테마만). 이웃 타일 탭을 가로채지 않는다 */
+  [data-theme="large"] .tile-done::after {
+    content: "✓";
+    content: "✓" / ""; /* 읽어 주지 않는 장식 */
+    pointer-events: none;
+    position: absolute;
+    top: -4px; /* 원형 타일의 오른쪽 위 테두리에 걸친다 */
+    right: -4px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #111111;
+    color: #ffffff;
+    font-size: 16px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  /* 점선 자리(짝 맞추기 슬롯) */
+  .slot {
+    background: var(--surface);
+    border: 4px dashed var(--ink-soft);
+    border-radius: var(--radius-tile);
+  }
+  .slot-filled {
+    background: var(--done);
+    border: 4px solid var(--done-line);
+    border-radius: var(--radius-tile);
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "Portal": {
+    "title": "Mini Game Portal",
+    "brainPuzzleTitle": "Brain Puzzle"
+  },
+  "Game": {
+    "introTitle": "Today's Brain Workout",
+    "intro": "Spend one minute on number, memory and shape puzzles. Pick a level that feels comfortable.",
+    "selectLevel": "Choose a level",
+    "levelName": {
+      "1": "Sprout",
+      "2": "Stroll",
+      "3": "Challenge",
+      "4": "Expert",
+      "5": "Master"
+    },
+    "maxMistakes": "{count, plural, one {# chance} other {# chances}}",
+    "timeLeft": "Time left",
+    "timeValue": "{seconds} s",
+    "livesLeft": "{count, plural, one {# chance left} other {# chances left}}",
+    "correctCount": "Correct",
+    "correct": "Well done!",
+    "wrong": "That's okay, on to the next one",
+    "howTo": {
+      "numberOrder": "Tap the numbers in order, starting from 1",
+      "memoryGridShow": "Take a good look at the glowing squares",
+      "memoryGridRecall": "Tap the squares you remember",
+      "shapeMatch": "Move each shape to the one that matches",
+      "traceShape": "Trace along the dotted line in one stroke"
+    }
+  },
+  "Result": {
+    "title": {
+      "time": "Nice work!",
+      "mistakes": "Nice work! You've used all your chances"
+    },
+    "score": "{count} correct",
+    "moreThanLast": "{diff} more correct than last time",
+    "sameAsLast": "Same as last time",
+    "bestIs": "Your best is {best} correct",
+    "newBest": "That's your best!",
+    "retry": "Play once more",
+    "changeLevel": "Choose another level"
+  },
+  "Theme": {
+    "toLarge": "Larger text",
+    "toDefault": "Standard view"
+  }
+}
