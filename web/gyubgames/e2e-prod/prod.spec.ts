@@ -54,6 +54,29 @@ test('리다이렉트 Location에도 위조 Host가 없다', async ({ request })
   expect(res.headers()['location'] ?? '').not.toContain('evil.example');
 });
 
+test('어떤 응답에도 set-cookie가 없다(쿠키를 쓰지 않는다)', async ({ request }) => {
+  for (const path of ['/', '/ko', '/en/privacy', '/ko/없는-페이지']) {
+    const res = await request.get(path, { maxRedirects: 0 });
+    expect(res.headers()['set-cookie'], `${path} (${res.status()})`).toBeUndefined();
+    if (res.status() >= 300 && res.status() < 400) {
+      const next = await request.get(res.headers()['location'], { maxRedirects: 0 });
+      expect(next.headers()['set-cookie'], `${path} -> ${res.headers()['location']}`).toBeUndefined();
+    }
+  }
+  expect((await request.get('/ko/없는-페이지')).status()).toBe(404);
+});
+
+test('production의 *.vercel.app 호스트는 정규 도메인으로 308, localhost는 그대로', async ({ request }) => {
+  for (const host of ['gyubgames.vercel.app', 'gyubgames.vercel.app.']) {
+    const res = await request.get('/ko/privacy?x=1', { headers: { Host: host }, maxRedirects: 0 });
+    expect(res.status(), host).toBe(308);
+    expect(res.headers()['location'], host).toBe('https://gyubgames.com/ko/privacy?x=1');
+  }
+  const local = await request.get('/ko/privacy?x=1', { headers: { Host: 'localhost:3100' }, maxRedirects: 0 });
+  expect(local.status()).toBe(200);
+  expect(local.headers()['location']).toBeUndefined();
+});
+
 test('hreflang과 canonical은 정규 도메인으로 고정된다', async ({ request }) => {
   const html = await (await request.get('/en/privacy', { headers: { Host: 'evil.example' } })).text();
   expect(html).toContain('<link rel="canonical" href="https://gyubgames.com/en/privacy"');
@@ -72,6 +95,9 @@ test('/ko/privacy는 200이고 연락처가 보인다. 홈과 소개에 푸터 �
 });
 
 // ---------- CSP 위반 수집 ----------
+
+/** 마지막 동작 뒤 위반 이벤트가 도착할 시간을 준다. */
+const settle = (page: Page) => page.evaluate(() => new Promise((r) => setTimeout(r, 100)));
 
 async function watchCsp(page: Page) {
   const violations: string[] = [];
@@ -161,13 +187,16 @@ for (const kind of kinds) {
     const seed = seedFor(kind);
     await forceSeed(page, seed);
     await page.goto('/ko');
+    await settle(page);
     await page.getByRole('link', { name: '두뇌 퍼즐' }).click();
+    await expect(page).toHaveURL(/\/ko\/games\/brain-puzzle$/);
+    await settle(page);
     await page.getByRole('link', { name: /새싹/ }).click();
     await expect(page).toHaveURL(/\/ko\/games\/brain-puzzle\/play\?level=1$/);
     await expect(page.getByTestId('hud-correct')).toHaveText('0');
     await solve(page, seed);
-    if (kind !== 'traceShape') await expect(page.getByTestId('hud-correct')).toHaveText('1');
-    else await page.waitForTimeout(800);
+    await expect(page.getByTestId('hud-correct')).toHaveText('1');
+    await settle(page);
     expect(violations, violations.join('\n')).toEqual([]);
   });
 }
@@ -177,6 +206,7 @@ test('CSP 위반 0건: 테마 토글, 새로고침(첫 프레임부터 large), �
   await page.goto('/ko');
   await page.getByRole('button', { name: '가 큰 글씨로 보기' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'large');
+  await settle(page);
 
   await page.addInitScript(() => {
     requestAnimationFrame(() => {
@@ -186,10 +216,12 @@ test('CSP 위반 0건: 테마 토글, 새로고침(첫 프레임부터 large), �
   await page.reload({ waitUntil: 'commit' });
   await page.waitForFunction(() => '__firstFrameTheme' in window);
   expect(await page.evaluate(() => (window as unknown as { __firstFrameTheme: string }).__firstFrameTheme)).toBe('large');
+  await settle(page);
 
   await page.goto('/ko/privacy');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('개인정보 안내');
   await page.getByRole('button', { name: '기본 화면으로 보기' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'pastel');
+  await settle(page);
   expect(violations, violations.join('\n')).toEqual([]);
 });

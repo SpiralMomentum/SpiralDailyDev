@@ -6,7 +6,8 @@ export default defineConfig({
   workers: 1,
   use: { baseURL: 'http://localhost:3100' },
   webServer: {
-    command: 'npm run build && npx next start -p 3100',
+    // VERCEL_ENV=production: vercel.app 호스트 308 리다이렉트를 검증하기 위해 배포 환경처럼 띄운다.
+    command: 'npm run build && VERCEL_ENV=production npx next start -p 3100',
     url: 'http://localhost:3100/ko',
     reuseExistingServer: false,
     timeout: 300_000,
