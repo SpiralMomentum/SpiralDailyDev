@@ -1,11 +1,25 @@
 {
   "Portal": {
-    "title": "迷你游戏门户",
-    "brainPuzzleTitle": "脑力拼图"
+    "title": "迷你游戏门户"
+  },
+  "Games": {
+    "brain-puzzle": {
+      "title": "脑力拼图",
+      "introTitle": "今日脑力运动",
+      "intro": "用一分钟玩数字、记忆和图形拼图。请选择一个舒适的难度。"
+    },
+    "ice-cream-stack": {
+      "title": "叠冰淇淋",
+      "introTitle": "叠冰淇淋",
+      "intro": "用一分钟叠出和左边一样的冰淇淋。请选择一个舒适的难度。"
+    },
+    "one-stroke": {
+      "title": "一笔画",
+      "introTitle": "一笔画",
+      "intro": "用一分钟画完图形，每条线只能经过一次。请选择一个舒适的难度。"
+    }
   },
   "Game": {
-    "introTitle": "今日脑力运动",
-    "intro": "用一分钟玩数字、记忆和图形拼图。请选择一个舒适的难度。",
     "selectLevel": "选择难度",
     "levelName": {
       "1": "新芽",
@@ -26,8 +40,26 @@
       "memoryGridShow": "请仔细看看发光的格子",
       "memoryGridRecall": "请点击您记住的格子",
       "shapeMatch": "请把相同的图形移到一起",
-      "traceShape": "请沿着虚线一笔画完"
+      "traceShape": "请沿着虚线一笔画完",
+      "iceCream": "请从下往上叠出和左边一样的冰淇淋",
+      "oneStroke": "请把每条线都只经过一次"
     }
+  },
+  "IceCream": {
+    "target": "样品",
+    "mine": "我的",
+    "flavor": {
+      "strawberry": "草莓",
+      "vanilla": "香草",
+      "chocolate": "巧克力",
+      "mint": "薄荷",
+      "blueberry": "蓝莓",
+      "mango": "芒果"
+    }
+  },
+  "OneStroke": {
+    "dot": "第 {row} 行第 {col} 个点",
+    "restart": "重新开始"
   },
   "Result": {
     "title": {

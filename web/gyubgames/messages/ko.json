@@ -1,11 +1,25 @@
 {
   "Portal": {
-    "title": "미니게임 포털",
-    "brainPuzzleTitle": "두뇌 퍼즐"
+    "title": "미니게임 포털"
+  },
+  "Games": {
+    "brain-puzzle": {
+      "title": "두뇌 퍼즐",
+      "introTitle": "오늘의 두뇌 운동",
+      "intro": "1분 동안 숫자, 기억, 모양 퍼즐을 풀어요. 편한 난이도를 골라 주세요."
+    },
+    "ice-cream-stack": {
+      "title": "아이스크림 쌓기",
+      "introTitle": "아이스크림 쌓기",
+      "intro": "1분 동안 왼쪽과 똑같은 아이스크림을 쌓아요. 편한 난이도를 골라 주세요."
+    },
+    "one-stroke": {
+      "title": "한붓그리기",
+      "introTitle": "한붓그리기",
+      "intro": "1분 동안 모든 선을 한 번씩만 지나 그림을 완성해요. 편한 난이도를 골라 주세요."
+    }
   },
   "Game": {
-    "introTitle": "오늘의 두뇌 운동",
-    "intro": "1분 동안 숫자, 기억, 모양 퍼즐을 풀어요. 편한 난이도를 골라 주세요.",
     "selectLevel": "난이도 선택",
     "levelName": {
       "1": "새싹",
@@ -26,8 +40,26 @@
       "memoryGridShow": "빛나는 칸을 잘 봐 두세요",
       "memoryGridRecall": "기억한 칸을 눌러 주세요",
       "shapeMatch": "같은 모양끼리 옮겨 주세요",
-      "traceShape": "점선을 따라 한 번에 그려 주세요"
+      "traceShape": "점선을 따라 한 번에 그려 주세요",
+      "iceCream": "왼쪽과 똑같이 아래부터 쌓아 주세요",
+      "oneStroke": "모든 선을 한 번씩만 지나가 주세요"
     }
+  },
+  "IceCream": {
+    "target": "보기",
+    "mine": "내 콘",
+    "flavor": {
+      "strawberry": "딸기",
+      "vanilla": "바닐라",
+      "chocolate": "초콜릿",
+      "mint": "민트",
+      "blueberry": "블루베리",
+      "mango": "망고"
+    }
+  },
+  "OneStroke": {
+    "dot": "{row}번째 줄 {col}번째 점",
+    "restart": "처음부터 다시"
   },
   "Result": {
     "title": {

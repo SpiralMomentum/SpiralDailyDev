@@ -1,8 +1,10 @@
+import { iceCream } from './iceCream';
 import { memoryGrid } from './memoryGrid';
 import { numberOrder } from './numberOrder';
+import { oneStroke } from './oneStroke';
 import { shapeMatch } from './shapeMatch';
 import { traceShape } from './traceShape';
-import type { PuzzleDefinition, PuzzleKind, Question } from './types';
+import type { FlavorId, PuzzleDefinition, PuzzleKind, Question } from './types';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const PUZZLES: Record<PuzzleKind, PuzzleDefinition<any, any>> = {
@@ -10,6 +12,8 @@ export const PUZZLES: Record<PuzzleKind, PuzzleDefinition<any, any>> = {
   memoryGrid,
   shapeMatch,
   traceShape,
+  iceCream,
+  oneStroke,
 };
 
 /** 서버가 신뢰하지 않는 클라이언트 입력이 오므로, 점/목록 크기를 제한한다. */
@@ -44,6 +48,10 @@ export function checkAnswer(q: Question, answer: unknown): boolean {
             (p) => Array.isArray(p) && p.length === 2 && isFiniteNum(p[0]) && isFiniteNum(p[1]),
           ) && traceShape.check(q, answer as [number, number][])
         );
+      case 'iceCream':
+        return answer.every((f) => typeof f === 'string') && iceCream.check(q, answer as FlavorId[]);
+      case 'oneStroke':
+        return answer.every(isInt) && oneStroke.check(q, answer as number[]);
       default:
         return false;
     }
