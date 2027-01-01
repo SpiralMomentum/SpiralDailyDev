@@ -9,6 +9,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "e2e": "playwright test",
+    "check:portability": "node scripts/check-portability.mjs",
     "e2e:prod": "playwright test -c playwright.prod.config.ts"
   },
   "dependencies": {
