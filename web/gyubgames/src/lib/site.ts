@@ -26,7 +26,7 @@ export function canonicalRedirect(
   pathAndQuery: string,
 ): string | null {
   if (vercelEnv !== 'production' || !host) return null;
-  const hostname = host.split(':')[0].toLowerCase();
+  const hostname = host.split(':')[0].toLowerCase().replace(/\.$/, '');
   if (!hostname.endsWith('.vercel.app')) return null;
   return SITE_ORIGIN + (pathAndQuery.startsWith('/') ? pathAndQuery : `/${pathAndQuery}`);
 }

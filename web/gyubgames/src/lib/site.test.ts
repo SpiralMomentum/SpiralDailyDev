@@ -32,6 +32,10 @@ describe('canonicalRedirect', () => {
       'https://gyubgames.com/ko/games/brain-puzzle?level=2&x=1',
     );
   });
+  it('끝의 점이 있는 FQDN 호스트도 보낸다', () => {
+    expect(canonicalRedirect('gyubgames.vercel.app.', 'production', '/ko?x=1')).toBe('https://gyubgames.com/ko?x=1');
+    expect(canonicalRedirect('gyubgames.vercel.app.:443', 'production', '/')).toBe('https://gyubgames.com/');
+  });
   it('포트가 붙어도 vercel.app이면 보낸다', () => {
     expect(canonicalRedirect('foo.vercel.app:443', 'production', '/')).toBe('https://gyubgames.com/');
   });
