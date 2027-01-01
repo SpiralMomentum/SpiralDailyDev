@@ -120,7 +120,7 @@
 
 ## 10. 제약
 
-- 로컬에서 개발한다. 기존 Flutter 모노레포(`spiral_dev`)와 분리된 별도 프로젝트로 둔다: `/Users/gyubinhwang/WebProjects/mini-game-portal`.
+- 로컬에서 개발한다. Flutter 모노레포 `spiral_dev` 안의 `web/gyubgames`에 둔다(사용자 결정, 2027-01-01: 처음엔 별도 저장소였다가 기록을 유지한 채 합침). 배포 시 Vercel의 Root Directory를 `web/gyubgames`로 한다.
 - 사용자는 웹 개발 지식이 거의 없으므로, 각 단계에서 무엇을 왜 하는지 설명하며 진행한다.
 
 ## 11. 빌더에게 맡기는 것
