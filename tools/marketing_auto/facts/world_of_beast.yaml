@@ -1,0 +1,6 @@
+# 근거: tools/marketing/copy/world_of_beast.yaml 머리 주석 "몬스터 이름 + 설명 목록, 별(즐겨찾기), 목록/지도 전환,
+# 국가 코드 표시" 및 facts 카피 "카드 한 장에 한 마리예요", "즐겨찾기는 별 하나예요", "목록과 지도, 두 가지예요".
+- {text: "카드 한 장에 한 마리, 이름과 설명이 있다", screen: list_top, numbers: [1]}   # 주석: 이름 + 설명 목록 / 카피: 한 마리
+- {text: "국가는 코드로 표시된다", screen: detail, numbers: []}                        # 주석: 국가 코드 표시
+- {text: "즐겨찾기는 별 하나로 한다", screen: detail_fav, numbers: [1]}               # 주석: 별(즐겨찾기) / 카피: 별 하나
+- {text: "목록과 지도 두 가지로 볼 수 있다", screen: map, numbers: [2]}               # 주석: 목록/지도 전환
