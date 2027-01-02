@@ -1,1 +1,5 @@
 out/
+state/
+.env
+.venv/
+__pycache__/

@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Iterable, Mapping
 
 MARKETING_DIR = Path(__file__).resolve().parent.parent
-ENV_FILE = MARKETING_DIR / ".env"
+ENV_FILE = Path(os.environ.get("MKT_ENV_FILE") or MARKETING_DIR / ".env")
 
 
 def parse_env(text: str) -> dict[str, str]:

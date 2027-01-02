@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>홍보물 모니터</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="top">
+  <h1>홍보물 모니터</h1>
+  <nav aria-label="화면">
+    <button type="button" data-view="posts">홍보물</button>
+    <button type="button" data-view="schedule">일정</button>
+    <button type="button" data-view="channels">채널·토큰</button>
+  </nav>
+  <p id="sync" role="status"></p>
+</header>
+<p id="demo" class="notice" hidden>데모 화면입니다. 글, 수치, 오류는 모두 예시이고 게시를 눌러도 외부로 나가지 않습니다.</p>
+<p id="alert" class="notice bad" role="alert" hidden></p>
+<main id="main" tabindex="-1">
+  <section id="view-posts" aria-label="홍보물" hidden>
+    <div id="counts" class="counts" role="group" aria-label="상태로 거르기"></div>
+    <div class="filters">
+      <label>앱<select id="f-app"></select></label>
+      <label>채널<select id="f-channel"></select></label>
+      <label>캠페인<select id="f-campaign"></select></label>
+      <label>정렬<select id="f-sort">
+        <option value="attention">처리할 것 먼저</option>
+        <option value="created">최근 생성</option>
+        <option value="scheduled">예약 시각</option>
+        <option value="views">조회 많은 순</option>
+      </select></label>
+      <label class="grow">검색<input id="f-q" type="search" placeholder="본문, 제목, 태그, ID" autocomplete="off"></label>
+      <label>미리보기 크기<input id="f-size" type="range" min="250" max="460" step="30"></label>
+      <button type="button" id="f-reset">필터 지우기</button>
+      <button type="button" id="select-all">보이는 것 모두 선택</button>
+    </div>
+    <div id="grid" class="grid"></div>
+    <div id="empty" class="empty" hidden></div>
+    <button type="button" id="more" hidden>더 보기</button>
+  </section>
+  <section id="view-schedule" aria-label="일정" hidden></section>
+  <section id="view-channels" aria-label="채널과 토큰" hidden></section>
+</main>
+<div id="bulk" class="bulk" role="region" aria-label="선택한 홍보물" hidden></div>
+<div id="toast" class="toast" role="status" hidden></div>
+<dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+<noscript><p class="notice bad">JavaScript 가 필요합니다.</p></noscript>
+</body>
+</html>
