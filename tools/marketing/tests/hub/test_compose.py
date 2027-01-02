@@ -17,6 +17,7 @@ from hub.compose.facts import AppFacts
 from hub.compose.profiles import PROFILES, Profile
 from hub.contract import Channel
 from marketing_auto.llm import FixtureProvider, ProviderUnavailable
+from template.fonts import FONT_FILES
 
 FACTS = AppFacts({"id": "daily_memo", "name": "미, 메모"}, ("입력 칸은 제목과 내용 두 개다", "추가 버튼은 하나다",
                  "수정일과 생성일이 자동으로 기록된다"), ("Flutter로 만들었다",), frozenset({1, 2}))
@@ -119,6 +120,7 @@ class Images(unittest.TestCase):
         self.assertFalse(media.voice_clean([{"headline": "두 개", "body": "입력 칸은 두 개다"}]))
         self.assertTrue(media.voice_clean([{"headline": "날짜는 [[자동으로]]\n남아요", "body": "수정일, 생성일"}]))
 
+    @unittest.skipUnless(Path(FONT_FILES["system_sd_gothic"]).exists(), "macOS 전용 글꼴로 그린다")
     def test_renders_when_no_existing(self):
         from variations import load_app
         with tempfile.TemporaryDirectory() as d, mock.patch.object(media, "existing_images", return_value=()):

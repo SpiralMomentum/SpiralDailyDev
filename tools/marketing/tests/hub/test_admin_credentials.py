@@ -36,7 +36,7 @@ class Base(unittest.TestCase):
         chs = {c.id: c for c in (
             fake(env=(EnvKey("MKT_FAKE", ""), common, EnvKey("MKT_FAKE_API_HOST", "", False, False)), refresh=lambda e: self.refresh(e)),
             fake(id="other", env=(common,)), fake(id="hand", manual=True, env=()), MASTO, BSKY, x.CHANNEL, linkedin.CHANNEL)}
-        clean = {k: v for k, v in os.environ.items() if not k.startswith(("MKT_", "SLACK_"))}
+        clean = {k: v for k, v in os.environ.items() if not k.startswith(("MKT_", "SLACK_")) and k not in ("CI", "GITHUB_ACTIONS")}   # 어드민은 로컬에서만 쓴다
         for p in (mock.patch.dict(os.environ, {**clean, "MKT_STATE_DIR": f"{tmp.name}/state", "MKT_ENV_FILE": str(self.path)}, clear=True),
                   mock.patch.object(registry, "all_channels", lambda: chs), mock.patch.object(tokens, "ENV_FILE", self.path),
                   mock.patch.object(tokens, "read_env", lambda: read_env(self.path)),
