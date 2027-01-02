@@ -1,0 +1,21 @@
+# 운영 중인 사이트를 연다. seed 로 문제를 고정해 휴대폰과 PC 에 같은 그림이 나오고, 다시 찍어도 같다.
+url: https://gyubgames.com
+shots:
+  - name: ice
+    path: "/ko/games/ice-cream-stack/play?level=3"
+    seed: 1
+    focus: "div:has(> [data-testid=ice-target])"
+    steps:      # 보기와 똑같이 아래부터 세 개를 쌓는다 (보기의 그리는 순서 = 아래부터)
+      - js: |
+          (async () => {
+            const wanted = [...document.querySelectorAll('[data-testid=ice-target] [data-scoop]')].map(e => e.dataset.scoop);
+            for (const f of wanted.slice(0, 3)) {
+              document.querySelector(`[data-flavor="${f}"]`).click();
+              await new Promise(r => setTimeout(r, 250));
+            }
+          })()
+      - wait: 400
+  - {name: stroke, path: "/ko/games/one-stroke/play?level=4", seed: 3, focus: "[data-stroke-area]"}
+  - {name: brain, path: "/ko/games/brain-puzzle/play?level=2", seed: 3, focus: "div:has(> [data-cell])"}
+  - {name: levels, path: "/ko/games/brain-puzzle"}
+  - {name: home, path: "/ko"}

@@ -7,7 +7,8 @@ from typing import Iterable, Mapping
 
 import yaml
 
-from marketing_auto.bridge import AUTO_DIR, PREMIUM_STYLES, STYLES, default_copy, load_app
+from marketing_auto.bridge import AUTO_DIR, PREMIUM_STYLES, STYLES, WEB_STYLES, default_copy, load_app
+from marketing_auto.web.sites import is_web
 
 _FACTS_DIR = AUTO_DIR / "facts"
 _VOICES_FILE = AUTO_DIR / "voices.yaml"
@@ -49,7 +50,13 @@ def load_voice_defs() -> dict[str, str]:
 
 
 def _copy_data(app: Mapping) -> Mapping:
-    return _read_yaml(default_copy(app)) or {}
+    """기존 카피. 웹 서비스는 기존 카피가 없다."""
+    return {} if is_web(app) else _read_yaml(default_copy(app)) or {}
+
+
+def voice_names(app: Mapping) -> list[str]:
+    """만들 말투. 기존 카피가 있으면 그 말투, 웹 서비스는 voices.yaml 의 전부."""
+    return list(load_voice_defs()) if is_web(app) else list(existing_voices(app))
 
 
 def existing_voices(app: Mapping) -> dict[str, list[dict]]:
@@ -65,12 +72,15 @@ def combos_for(app: Mapping, voice_names: Iterable[str],
     combos 에 적히지 않은 고급형 스타일은 only 로 지목했을 때만 뒤에 덧붙인다.
     (tools/marketing/audit.py 의 폴백은 STYLES 선언 순서를 쓰지만 여기서는 계획대로 정렬한다.)"""
     names = frozenset(voice_names)
+    if is_web(app):      # 기본은 고급형과 PC 화면 스타일만. 나머지는 지목했을 때 덧붙인다
+        listed = [(v, s) for v in sorted(names) for s in sorted({*PREMIUM_STYLES, *WEB_STYLES})]
+        return listed + sorted({(v, s) for v, s in only or () if v in names and s in STYLES} - set(listed))
     declared = _copy_data(app).get("combos")
     if declared:
         listed = [(v, s) for v, s in declared if v in names]
         asked = sorted({(v, s) for v, s in only or () if v in names and s in PREMIUM_STYLES})
         return listed + [c for c in asked if c not in listed]
-    return [(v, s) for v in sorted(names) for s in sorted(STYLES)]
+    return [(v, s) for v in sorted(names) for s in sorted(STYLES) if s not in WEB_STYLES]
 
 
 def video_combos(combos: Iterable[tuple[str, str]]) -> list[tuple[str, str]]:

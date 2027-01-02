@@ -1,0 +1,10 @@
+# 근거: web/gyubgames/messages/ko.json 의 안내 문구와 2027-01-03 에 gyubgames.com 을 찍은 화면.
+# 문장이 길면 작은 모델이 그대로 베껴 한 줄 18자를 넘긴다. 짧게 쓴다.
+- {text: "보기와 똑같이 아이스크림을 쌓는 게임", screen: ice, numbers: []}         # Game.howTo.iceCream
+- {text: "모든 선을 한 번씩만 지나는 한붓그리기", screen: stroke, numbers: [1]}    # Games.one-stroke.intro
+- {text: "숫자, 기억, 모양을 쓰는 두뇌 퍼즐", screen: brain, numbers: []}          # Games.brain-puzzle.intro
+- {text: "한 판은 1분", screen: brain, numbers: [1]}                               # 세 게임의 intro
+- {text: "난이도는 새싹부터 달인까지 5단계", screen: levels, numbers: [5]}         # Game.levelName
+- {text: "게임은 3가지", screen: home, numbers: [3]}                               # 첫 화면 목록
+- {text: "회원가입 없이 시작", screen: home, numbers: []}                          # Privacy.noAccount
+- {text: "휴대폰과 PC 브라우저에서 열림", screen: home, numbers: []}               # 두 크기로 찍어 확인

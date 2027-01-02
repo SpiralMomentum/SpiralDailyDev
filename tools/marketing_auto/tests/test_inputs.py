@@ -33,7 +33,7 @@ class InputsTest(unittest.TestCase):
 
     def test_combos_fallback(self):
         # 계획서는 32 로 적었으나 STYLES 는 15개 -> 2 x 15 = 30 (STYLES 길이로 계산)
-        n = len(marketing_auto.bridge.STYLES)
+        n = len(marketing_auto.bridge.STYLES) - len(marketing_auto.bridge.WEB_STYLES)
         self.assertEqual(n, 15 + len(marketing_auto.bridge.PREMIUM_STYLES))
         self.assertEqual(len(combos_for(app("luck_insight"), ["mutter", "facts"])), 2 * n)
 

@@ -20,16 +20,36 @@ if str(_MARKETING) not in sys.path:
 from audit import kind  # noqa: E402
 from common.envfile import merge_sources, parse_env  # noqa: E402
 from template.checks import content_bbox_crop, suggest_crop  # noqa: E402
-from template.render import measure_slide, render_to_files  # noqa: E402
+from template import render as _render  # noqa: E402
+from template.render import render_to_files  # noqa: E402
 from template.video import Motion, render_video  # noqa: E402
 from template.layers import RENDERERS  # noqa: E402
 import variations  # noqa: E402
-from variations import MARKETING_DIR, default_copy, load_app, shots_of  # noqa: E402
+from variations import MARKETING_DIR, default_copy, shots_of  # noqa: E402
 import video  # noqa: E402
 from marketing_auto.premium import PREMIUM_STYLES, dress, register, tall  # noqa: E402
+from marketing_auto.web import browser, sites  # noqa: E402
+from marketing_auto.web.styles import WEB_STYLES  # noqa: E402
 
-STYLES = MappingProxyType({**variations.STYLES, **PREMIUM_STYLES})
+STYLES = MappingProxyType({**variations.STYLES, **PREMIUM_STYLES, **WEB_STYLES})
 register(RENDERERS)
+
+
+def load_app(app_id: str) -> dict:
+    """앱 프로필(tools/marketing/apps) 또는 웹 서비스 프로필(sites/<id>)."""
+    if not sites.is_site(app_id):
+        return variations.load_app(app_id)
+    folder = sites.site_dir(app_id)
+    return sites.with_paths(variations.load_app(str(folder / "profile.yaml")), folder)
+
+
+def measure_slide(preset: dict, index: int, shots: list) -> dict:
+    """기존 측정. PC 화면 스타일은 캡션만 기존 규칙으로 재고 화면은 browser.measure 로 잰다."""
+    if not browser.web_layer(preset):
+        return _render.measure_slide(preset, index, shots)
+    rest = _render.measure_slide({**preset, "layers": [l for l in preset["layers"] if l["type"] != "screen"]}, index, shots)
+    web = browser.measure(preset, index, shots)
+    return {**rest, "metrics": {**rest["metrics"], **web["metrics"]}, "warnings": [*rest["warnings"], *web["warnings"]]}
 
 
 def style_preset(vid: str, copy: list, app: dict, style: dict) -> dict:
@@ -47,7 +67,7 @@ def motion_for(preset: dict) -> Motion:
 
 
 __all__ = [
-    "AUTO_DIR", "WORK_DIR", "OUT_DIR", "MARKETING_DIR", "STYLES", "PREMIUM_STYLES",
+    "AUTO_DIR", "WORK_DIR", "OUT_DIR", "MARKETING_DIR", "STYLES", "PREMIUM_STYLES", "WEB_STYLES",
     "measure_slide", "render_to_files", "render_video", "Motion",
     "content_bbox_crop", "suggest_crop", "style_preset", "load_app", "shots_of",
     "default_copy", "vertical", "motion_for", "kind", "parse_env", "merge_sources",

@@ -18,7 +18,7 @@ from marketing_auto.autofix.loop import ComboKey, ComboResult, apply_profile, bu
 from marketing_auto.autofix.rules import Escalate
 from marketing_auto.bridge import MARKETING_DIR, STYLES, kind, load_app, motion_for, render_to_files, render_video, shots_of
 from marketing_auto.copygen.generate import VoiceResult, generate_copy, generate_voice
-from marketing_auto.inputs import Fact, combos_for, existing_voices, load_facts, load_voice_defs, video_combos
+from marketing_auto.inputs import Fact, combos_for, load_facts, load_voice_defs, video_combos, voice_names
 from marketing_auto.llm import Provider
 from marketing_auto.normalize import normalize, strip_focus
 from marketing_auto.styles import AUTO_STYLES
@@ -84,7 +84,7 @@ def load_inputs(app_id: str) -> tuple[dict, tuple[Fact, ...], dict[str, str]]:
     """(앱 프로필, 사실, {생성할 말투: 설명}). 말투 이름은 기존 카피, 설명은 voices.yaml."""
     app = load_app(app_id)
     defs = load_voice_defs()
-    names = list(existing_voices(app))
+    names = voice_names(app)
     missing = [n for n in names if n not in defs]
     if missing:
         raise ValueError(f"voices.yaml 에 말투 설명이 없음: {', '.join(missing)}")

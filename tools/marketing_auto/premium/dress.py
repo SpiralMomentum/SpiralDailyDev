@@ -29,7 +29,7 @@ def _caption(layer: Mapping, look: Mapping, t: Mapping, app: Mapping) -> dict:
     return {**layer, "margin_x_pct": MARGIN_X_PCT, "margin_top_pct": c["top"], "gap_px": c["gap"], "text_color": t["ink"],
             "body_color": t["sub"], "emphasis_color": t["accent"],
             "look": {"plain_weight": c["plain_weight"], "tracking": c["tracking"], "rule": t[c["rule"]] if "rule" in c else None,
-                     "mark_ring": look["tones"] == "solid", "mark_pct": 4.4, "mark_font": SANS, "mark_color": t["sub"], "name": app["name"], "logo": app["brand"]["logo"]}}
+                     "mark_ring": look["tones"] == "solid", "mark_pct": 4.4, "mark_font": SANS, "mark_color": t["sub"], "name": app.get("address") or app["name"], "logo": app["brand"].get("logo")}}
 
 
 def dress(preset: Mapping, app: Mapping, style: Mapping) -> dict:
@@ -40,7 +40,7 @@ def dress(preset: Mapping, app: Mapping, style: Mapping) -> dict:
     t, c = TONES[look["tones"]](app["brand"]["primary"]), look["caption"]
     change: Mapping[str, Callable[[Mapping], dict]] = {
         "background": lambda _: _background(look, t), "caption": lambda l: _caption(l, look, t, app),
-        "screen": lambda l: {**l, "trim_sides": False, "look": {**look["screen"], "tones": t}}}
+        "screen": lambda l: {**l, "trim_sides": False, "look": {**look["screen"], "tones": t, "address": app.get("address") or app["name"]}}}
     typo = {"families": {"headline": style["font"], "body": SANS}, "body": BODY,
             "headline": {"size_px": style["h_px"], "weight": c["weight"], "line_height": c["line"]}}
     return {**preset, "typography": typo, "layers": [change.get(l["type"], dict)(l) for l in preset["layers"]],
