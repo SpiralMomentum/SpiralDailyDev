@@ -232,6 +232,10 @@ main { padding: 14px 20px 90px; }
 .env p { grid-column: 1 / -1; color: var(--mute); font-size: 13px; }
 .env button { min-height: 28px; padding: 1px 9px; }
 .set { color: var(--ok); } .unset { color: var(--bad); } .opt { color: var(--mute); }
+.secret { display: grid; gap: 4px; } .secret input:not([type=checkbox]) { width: 100%; } .wipe { display: flex; gap: 6px; align-items: center; color: var(--mute); font-size: 13px; }
+.more-fields { display: grid; gap: 12px; padding-top: 12px; }
+.token-tools { padding-bottom: 14px; }
+.shared-head { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; }
 .steps { padding-left: 20px; display: grid; gap: 5px; padding-bottom: 8px; }
 
 /* 떠 있는 것 */

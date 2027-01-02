@@ -13,6 +13,8 @@ from pathlib import Path
 from typing import Any, Callable, Mapping, Optional
 from urllib.parse import urlsplit
 
+from admin import credentials
+from admin.errors import ApiFail
 from common.envfile import ENV_FILE, MARKETING_DIR
 from common.hosting import is_url
 from hub import engine, registry, store
@@ -27,18 +29,17 @@ EDIT_KEYS = frozenset({"text", "title", "link", "tags", "scheduled_at"})
 SECRET_HINTS = ("TOKEN", "SECRET", "PASSWORD", "KEY", "WEBHOOK")
 
 
-class ApiFail(RuntimeError):
-    def __init__(self, status: int, message: str):
-        super().__init__(message)
-        self.status = status
-
-
 # ---------------------------------------------------------------- 게시 작업 (프로세스 안의 유일한 가변 상태)
 
 class Jobs:
-    """게시는 오래 걸리므로 별도 스레드에서 돈다. 스레드는 데몬이 아니어서 종료 전에 끝까지 기다린다."""
+    """게시는 오래 걸리므로 별도 스레드에서 돈다. 스레드는 데몬이 아니어서 종료 전에 끝까지 기다린다.
 
-    def __init__(self) -> None:
+    daemon=True 는 중간에 끊겨도 되는 로그인 대기용이다.
+    """
+
+    def __init__(self, daemon: bool = False) -> None:
+        self._daemon = daemon
+        self._results: dict = {}
         self._lock = threading.Lock()
         self._threads: dict = {}
         self._errors: dict = {}
@@ -47,7 +48,9 @@ class Jobs:
         """grace 초 안에 실패하면 그 오류 문구를 돌려준다. 이후의 오류는 errors() 로 보인다."""
         def run() -> None:
             try:
-                fn()
+                out = fn()
+                with self._lock:
+                    self._results[key] = out
             except Exception as e:  # noqa: BLE001 - 스레드 경계
                 with self._lock:
                     self._errors[key] = message_of(e)
@@ -59,7 +62,8 @@ class Jobs:
             if key in self._threads:
                 raise ApiFail(409, "이미 게시 중")
             self._errors.pop(key, None)
-            t = self._threads[key] = threading.Thread(target=run, name=f"publish-{key}")
+            self._results.pop(key, None)
+            t = self._threads[key] = threading.Thread(target=run, name=f"job-{key}", daemon=self._daemon)
             t.start()
         t.join(grace)
         return self.error(key)
@@ -67,6 +71,10 @@ class Jobs:
     def error(self, key: str) -> Optional[str]:
         with self._lock:
             return self._errors.get(key)
+
+    def result(self, key: str) -> Any:
+        with self._lock:
+            return self._results.get(key)
 
     def clear(self, key: str) -> None:
         with self._lock:
@@ -89,6 +97,8 @@ class Ctx:
     demo: bool = False
     by: str = field(default_factory=getpass.getuser)
     jobs: Jobs = field(default_factory=Jobs)
+    logins: Jobs = field(default_factory=lambda: Jobs(daemon=True))
+    env_path: Path = ENV_FILE
 
 
 def message_of(e: BaseException) -> str:
@@ -145,17 +155,12 @@ def _problems(raw: str, _files: tuple) -> tuple:
         return (f"검증 중 오류: {type(e).__name__}",)
 
 
-def _env_row(k: Any, env: Mapping[str, str]) -> dict:
-    return {"name": k.name, "help": k.help, "required": k.required, "secret": k.secret,
-            "set": bool(env.get(k.name)), "has_default": bool(k.default)}
-
-
-def channel_view(ch: Channel, env: Mapping[str, str]) -> dict:
+def channel_view(ctx: Ctx, ch: Channel, env: Mapping[str, str]) -> dict:
     """값은 넣지 않고 설정 여부만 알린다."""
     cfg = channel_env(ch, env)
     missing = missing_env(ch, cfg)
     return {"id": ch.id, "label": ch.label, "manual": ch.manual, "types": list(ch.types), "text_max": ch.text_max,
-            "env": [_env_row(k, env) for k in ch.env], "missing": missing, "ready": not missing,
+            **credentials.channel_extra(ctx, ch, env), "missing": missing, "ready": not missing,
             "setup_url": safe_url(ch.setup_url), "setup_steps": [str(s) for s in ch.setup_steps],
             "can_check": bool(ch.check), "can_token": bool(ch.token_info)}
 
@@ -274,7 +279,8 @@ def state(ctx: Ctx, now: Optional[datetime] = None) -> dict:
     env = ctx.read_env()
     t = now or datetime.now(timezone.utc)
     return {"demo": ctx.demo, "error": err, "apps": apps(), "statuses": list(store.STATUSES),
-            "channels": [channel_view(c, env) for c in chs.values()],
+            "channels": [channel_view(ctx, c, env) for c in chs.values()],
+            "shared": credentials.shared_view(env), "env_file": credentials.file_view(ctx),
             "posts": [post_view(p, chs.get(p["channel"]), ctx.jobs, t) for p in store.list_posts()]}
 
 

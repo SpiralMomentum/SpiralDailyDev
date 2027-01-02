@@ -1,7 +1,9 @@
 """로컬 전용 HTTP 서버. 보안 검사, 정적 파일, 미디어(Range), JSON 라우팅만 한다.
 
 - 127.0.0.1 에만 바인드하고 Host 를 허용 목록과 비교한다 (DNS 리바인딩 방지)
-- 변경 요청은 Origin + 실행마다 새로 만드는 CSRF 토큰 + application/json 을 모두 요구한다
+- /api/ 는 모두 실행마다 새로 만드는 접속 키를 헤더로 요구한다. 키는 시작할 때 터미널과 브라우저에만 알려주고 응답에 담지 않는다.
+  쿠키가 아니라 헤더라서 다른 사이트(CSRF)나 이 컴퓨터의 다른 프로그램이 요청을 만들 수 없다
+- 변경 요청은 Origin 과 application/json 도 확인한다
 - 미디어는 홍보물에 등록된 state/media 파일만 준다
 """
 from __future__ import annotations
@@ -18,7 +20,7 @@ from pathlib import Path
 from typing import Any, Mapping, Optional
 from urllib.parse import parse_qs, urlsplit
 
-from admin import api
+from admin import api, credentials
 from admin.api import ApiFail, Ctx
 from hub import store
 
@@ -65,7 +67,7 @@ class Server(ThreadingHTTPServer):
     daemon_threads = True
 
     def __init__(self, ctx: Ctx, port: int):
-        self.ctx, self.csrf = ctx, secrets.token_urlsafe(32)
+        self.ctx, self.key = ctx, secrets.token_urlsafe(32)
         super().__init__(("127.0.0.1", port), Handler)
         self.hosts = frozenset({f"127.0.0.1:{self.server_port}", f"localhost:{self.server_port}"})
 
@@ -125,11 +127,13 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get("Sec-Fetch-Site", "none") not in ("none", "same-origin") and urlsplit(self.path).path != "/":
             raise ApiFail(403, "다른 사이트에서 온 요청")
 
+    def check_key(self) -> None:
+        if not hmac.compare_digest((self.headers.get("X-Admin-Key") or "").encode(), self.server.key.encode()):
+            raise ApiFail(401, "접속 키가 없거나 맞지 않음. 어드민을 실행한 터미널에 나온 주소로 다시 여세요")
+
     def check_write(self) -> None:
         if self.headers.get("Origin") != f"http://{self.headers['Host']}":
             raise ApiFail(403, "허용되지 않은 Origin")
-        if not hmac.compare_digest((self.headers.get("X-CSRF-Token") or "").encode(), self.server.csrf.encode()):
-            raise ApiFail(403, "CSRF 토큰이 맞지 않음. 화면을 새로고침하세요")
         if (self.headers.get("Content-Type") or "").split(";")[0].strip().lower() != "application/json":
             raise ApiFail(415, "application/json 만 받음")
 
@@ -165,6 +169,7 @@ class Handler(BaseHTTPRequestHandler):
             self.head(200, ctype, len(data))
             self.write(data)
         elif u.path == "/api/state":
+            self.check_key()
             self.get_state(parse_qs(u.query).get("rev", [""])[0])
         elif m := MEDIA_RE.fullmatch(u.path):
             self.get_media(m.group(1), m.group(2))
@@ -174,7 +179,7 @@ class Handler(BaseHTTPRequestHandler):
     def get_state(self, rev: str) -> None:
         s = api.state(self.server.ctx)
         now = hashlib.sha256(json.dumps(s, sort_keys=True, default=str).encode()).hexdigest()[:16]
-        self.reply(200, {"rev": now, "csrf": self.server.csrf, **({"unchanged": True} if rev == now else s)})
+        self.reply(200, {"rev": now, **({"unchanged": True} if rev == now else s)})
 
     def get_media(self, rel: str, ext: str) -> None:
         root = (store.state_dir() / "media").resolve()
@@ -205,13 +210,18 @@ class Handler(BaseHTTPRequestHandler):
                 self.close_connection = True
 
     def post(self) -> None:
+        self.check_key()
         self.check_write()
         body, path, ctx = self.read_json(), urlsplit(self.path).path, self.server.ctx
         if path == "/api/bulk":
             self.reply(200, api.bulk(ctx, body))
+        elif path == "/api/env":
+            self.reply(200, credentials.save(ctx, body))
         elif m := POST_RE.fullmatch(path):
             self.reply(200, api.act(ctx, m.group(2), m.group(1), body))
-        elif m := CHANNEL_RE.fullmatch(path):
+        elif (m := CHANNEL_RE.fullmatch(path)) and m.group(2) in credentials.ACTIONS:
+            self.reply(200, credentials.act(ctx, m.group(2), m.group(1)))
+        elif m:
             self.reply(200, api.channel_act(ctx, m.group(2), m.group(1)))
         else:
             raise ApiFail(404, "없는 경로")

@@ -219,7 +219,7 @@ class Http(Base):
         c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
         self.addCleanup(c.close)
         c.putrequest(method, path, skip_host=True, skip_accept_encoding=True)
-        head = {"Host": host or self.host, **({"Content-Length": str(len(body))} if body is not None else {}), **(headers or {})}
+        head = {"Host": host or self.host, **({"Content-Length": str(len(body))} if body is not None else {}), "X-Admin-Key": self.srv.key, **(headers or {})}
         for k, v in head.items():
             if v is not None:
                 c.putheader(k, v)
@@ -228,7 +228,7 @@ class Http(Base):
         return r.status, dict(r.getheaders()), r.read()
 
     def post(self, path, obj, **over):
-        head = {"Origin": f"http://{self.host}", "X-CSRF-Token": self.srv.csrf, "Content-Type": "application/json", **over}
+        head = {"Origin": f"http://{self.host}", "X-Admin-Key": self.srv.key, "Content-Type": "application/json", **over}
         return self.req("POST", path, json.dumps(obj).encode(), head)
 
     def test_bound_to_loopback_and_headers(self):
@@ -251,8 +251,8 @@ class Http(Base):
     def test_write_checks(self):
         p = self.make()
         path, body = f"/api/posts/{p['id']}/submit", {"content_key": store.content_key(p)}
-        for over, want in (({"Origin": None}, 403), ({"Origin": "http://evil.com"}, 403), ({"Origin": "null"}, 403), ({"X-CSRF-Token": None}, 403),
-                           ({"X-CSRF-Token": "x"}, 403), ({"Content-Type": "text/plain"}, 415), ({"Content-Length": str(server.MAX_BODY + 1)}, 413),
+        for over, want in (({"Origin": None}, 403), ({"Origin": "http://evil.com"}, 403), ({"Origin": "null"}, 403), ({"X-Admin-Key": None}, 401),
+                           ({"X-Admin-Key": "x"}, 401), ({"Content-Type": "text/plain"}, 415), ({"Content-Length": str(server.MAX_BODY + 1)}, 413),
                            ({"Content-Length": "-1"}, 411), ({"Transfer-Encoding": "chunked"}, 411)):
             with self.subTest(over):
                 self.assertEqual(self.post(path, body, **over)[0], want)
@@ -301,7 +301,7 @@ class Http(Base):
 
     def test_unchanged_state_is_short(self):
         rev = json.loads(self.req("GET", "/api/state")[2])["rev"]
-        self.assertEqual(set(json.loads(self.req("GET", f"/api/state?rev={rev}")[2])), {"rev", "csrf", "unchanged"})
+        self.assertEqual(set(json.loads(self.req("GET", f"/api/state?rev={rev}")[2])), {"rev", "unchanged"})
 
 
 class Static(unittest.TestCase):

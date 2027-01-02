@@ -18,9 +18,10 @@ from typing import Any, Mapping, Optional
 
 from admin import api
 from common import http_api
-from common.envfile import MARKETING_DIR
+from common.envfile import ENV_FILE, MARKETING_DIR
 from hub import registry, rest, store
 from hub.contract import Channel, EnvKey, Published, TokenInfo
+from hub.env import save_env
 
 ASSETS = MARKETING_DIR / "instagram/jobs/assets"
 SHOTS = MARKETING_DIR / "assets/shots"
@@ -33,6 +34,8 @@ AUTO = {"bluesky": ("Bluesky", 300), "devto": ("DEV", 100000), "discord": ("Disc
 MANUAL = {"tiktok": "TikTok", "reddit": "Reddit", "producthunt": "Product Hunt", "naver_blog": "네이버 블로그", "tistory": "티스토리",
           "brunch": "브런치", "clien": "클리앙", "dcinside": "디시인사이드", "medium": "Medium", "kakao": "카카오톡 채널"}
 NOT_READY = frozenset({"x", "linkedin", "pinterest"})
+REFRESHED = "demo-refreshed-token"
+REFRESH_KEY = {"instagram": "MKT_IG_TOKEN", "threads": "MKT_THREADS_TOKEN"}
 TOKEN_DAYS = {"instagram": 5, "threads": 41, "facebook": None}
 
 
@@ -85,8 +88,8 @@ def _publish(env: Mapping[str, str], post: Mapping[str, Any]) -> Published:
     return Published(f"demo-{post['id'][-6:]}", f"https://example.com/demo/{post['id']}")
 
 
-def _token_info(cid: str) -> TokenInfo:
-    days = TOKEN_DAYS.get(cid)
+def _token_info(cid: str, env: Mapping[str, str]) -> TokenInfo:
+    days = 60 if REFRESHED in env.values() else TOKEN_DAYS.get(cid)
     at = (datetime.now(timezone.utc) + timedelta(days=days, hours=1)).isoformat(timespec="seconds") if days is not None else None
     return TokenInfo(at, "데모 값" if at else "만료 없음 (데모 값)", refreshable=cid in ("instagram", "threads"))
 
@@ -107,7 +110,8 @@ def demo_channel(ch: Channel) -> Channel:
         return {"account": "demo_account", "note": "데모 응답 (실제 조회 아님)"}
     auto = not ch.manual
     return replace(ch, publish=_publish if auto else None, check=no_network_check if auto else None,
-                   token_info=(lambda env: _token_info(ch.id)) if auto else None, refresh=None, delete=None, metrics=None)
+                   token_info=(lambda env: _token_info(ch.id, {k.name: env.get(k.name, "") for k in ch.env})) if auto else None,
+                   refresh=(lambda env: {REFRESH_KEY[ch.id]: REFRESHED}) if ch.id in REFRESH_KEY else None, delete=None, metrics=None)
 
 
 def demo_channels() -> Mapping[str, Channel]:
@@ -287,12 +291,12 @@ def seed(m: Mapping[str, Any], now: datetime) -> None:
 
 def start(tmp: Path) -> api.Ctx:
     """임시 폴더 준비 -> 차단 -> 가짜 채널 등록 -> 예시 생성."""
-    if Path(os.environ.get("MKT_STATE_DIR", "/")).parent != tmp:
-        raise RuntimeError("데모는 임시 상태 폴더에서만 실행한다")
+    if Path(os.environ.get("MKT_STATE_DIR", "/")).parent != tmp or ENV_FILE.parent != tmp:
+        raise RuntimeError("데모는 임시 상태 폴더와 임시 설정 파일에서만 실행한다")
     block_network()
     chs = demo_channels()
     registry.all_channels = lambda: chs  # engine 과 api 가 모두 이 함수를 거친다
-    env = MappingProxyType(demo_env(chs))
+    save_env(demo_env(chs), ENV_FILE)   # 임시 파일이라 토큰 저장과 지우기도 그대로 해 볼 수 있다
     seed(make_media(tmp / "make"), datetime.now(timezone.utc))
-    return api.Ctx(read_env=lambda: env, demo=True, by="demo")
+    return api.Ctx(demo=True, by="demo")
 

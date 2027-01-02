@@ -12,7 +12,7 @@ const METRICS = { views: "조회", likes: "좋아요", comments: "댓글", share
 const EMPTY_FILTER = { status: "", app: "", channel: "", campaign: "", q: "", sort: "attention" };
 
 const S = {
-  rev: "", csrf: "", data: null, view: "posts", filter: { ...EMPTY_FILTER }, limit: PAGE,
+  rev: "", data: null, view: "posts", filter: { ...EMPTY_FILTER }, limit: PAGE,
   selected: new Set(), panels: new Map(), checks: new Map(), openChannels: new Set(), drawn: null, deferred: false,
 };
 
@@ -53,12 +53,16 @@ const visiblePosts = () => S.data.posts.filter((p) => matches(p, S.filter)).sort
 
 // ------------------------------------------------------------ 통신
 
+// 접속 키는 이 탭에만 둔다. 쿠키와 달리 다른 포트의 프로그램에 전송되지 않는다
+const accessKey = () => sessionStorage.getItem("admin-key") ?? "";
+
 async function call(path, body) {
-  const r = await fetch(path, body === undefined ? undefined : {
-    method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": S.csrf }, body: JSON.stringify(body),
+  const key = { "X-Admin-Key": accessKey() };
+  const r = await fetch(path, body === undefined ? { headers: key } : {
+    method: "POST", headers: { "Content-Type": "application/json", ...key }, body: JSON.stringify(body),
   });
   const out = await r.json();
-  if (!r.ok) throw new Error(out.error || `HTTP ${r.status}`);
+  if (!r.ok) throw Object.assign(new Error(out.error || `HTTP ${r.status}`), { status: r.status });
   return out;
 }
 
@@ -69,13 +73,12 @@ const refresh = () => (queue = queue.then(load));
 async function load() {
   try {
     const s = await call(`/api/state?rev=${S.rev}`);
-    S.csrf = s.csrf;
     if (!s.unchanged) { S.rev = s.rev; S.data = s; }
     $("sync").textContent = `${fmtHour.format(new Date())} 갱신`;
     showAlert(S.data.error);
   } catch (e) {
     $("sync").textContent = "연결 안 됨";
-    showAlert(`서버에서 상태를 읽지 못했습니다. 4초마다 다시 시도합니다. (${e.message})`);
+    showAlert(e.status === 401 ? e.message : `서버에서 상태를 읽지 못했습니다. 4초마다 다시 시도합니다. (${e.message})`);
     if (!S.data) $("empty").replaceChildren("아직 불러온 홍보물이 없습니다.");
     return;
   }
@@ -123,6 +126,7 @@ function ask({ title, body, ok, submit, tone = "primary", dirty = () => false })
   } }, h("h2", { id: "dialog-title" }, title), h("div", { class: "dialog-body" }, body), err,
   h("div", { class: "dialog-actions" }, h("button", { type: "button", onclick: close }, ok ? "취소" : "닫기"), go));
   d.oncancel = (e) => { e.preventDefault(); close(); };
+  d.onclose = () => { if (!d.open) d.replaceChildren(); };   // 입력한 토큰을 화면에 남기지 않는다
   d.replaceChildren(form);
   d.showModal();
 }
@@ -509,11 +513,81 @@ async function probe(c, kind) {
   drawChannels();
 }
 
+async function probeAllTokens() {
+  const list = S.data.channels.filter((c) => c.ready && c.can_token && !S.checks.get(`${c.id}/token`)?.busy);
+  await Promise.all(list.map((c) => probe(c, "token")));
+}
+
+// 값은 서버에서 오지 않는다. 비워 두면 그대로 두고, 적은 것만 바뀐다
+function askEnv(title, rows, after) {
+  const items = rows.filter((k) => k.editable).map((k) => {
+    const input = h("input", { type: k.secret ? "password" : "text", name: k.name, autocomplete: k.secret ? "new-password" : "off", autocapitalize: "off",
+      spellcheck: "false", maxlength: "4096", "data-1p-ignore": true, "data-lpignore": "true", placeholder: k.set ? "설정됨. 바꿀 때만 입력" : k.has_default ? "비우면 기본값" : "" });
+    const wipe = k.set && h("input", { type: "checkbox", onchange: () => { input.disabled = wipe.checked; if (wipe.checked) input.value = ""; } });
+    return { k, input, wipe, el: h("div", { class: "secret" }, field(`${k.name}${k.role === "issued" ? " (로그인하면 자동 저장)" : k.required || k.role ? "" : " (선택)"}`, input, k.help), wipe && h("label", { class: "wipe" }, wipe, "저장된 값 지우기")) };
+  });
+  const main = items.filter((i) => i.k.set || i.k.role === "app" || (i.k.required && i.k.role !== "issued"));
+  const rest = items.filter((i) => !main.includes(i));
+  const outside = rows.filter((k) => k.outside);
+  const clear = () => items.filter((i) => i.wipe && i.wipe.checked).map((i) => i.k.name);
+  const values = () => Object.fromEntries(items.filter((i) => i.input.value.trim()).map((i) => [i.k.name, i.input.value.trim()]));
+  ask({ title, ok: "저장", dirty: () => clear().length > 0 || Object.keys(values()).length > 0,
+    submit: async () => {
+      const body = { values: values(), clear: clear() };
+      if (!body.clear.length && !Object.keys(body.values).length) throw new Error("바꿀 값을 입력하세요");
+      await call("/api/env", body);
+      for (const i of items) i.input.value = "";
+      S.checks.clear();
+      await refresh();
+      toast("저장했습니다");
+      after?.();
+    },
+    body: [h("p", { class: "mute" }, S.data.demo ? "데모라서 임시 파일에 저장되고 종료하면 지워집니다. 실제 토큰은 넣지 마세요." : "이 컴퓨터의 .env 파일에만 저장됩니다. 저장한 값은 다시 볼 수 없습니다."),
+      rows.some((k) => k.role === "app") && h("p", null, "앱 정보를 저장한 뒤 로그인으로 발급을 누르면 토큰이 자동으로 저장됩니다."),
+      outside.length > 0 && h("p", { class: "reason" }, `실행 환경변수로 들어온 값은 여기서 바꿀 수 없습니다: ${outside.map((k) => k.name).join(", ")}`),
+      (main.length ? main : rest).map((i) => i.el), main.length > 0 && rest.length > 0 && h("details", null, h("summary", null, `그 밖의 항목 ${rest.length}개`), h("div", { class: "more-fields" }, rest.map((i) => i.el)))] });
+}
+
+const editToken = (c) => askEnv(`${c.label} 토큰`, c.env.filter((k) => !k.shared), () => {
+  const now = channelOf(c.id);
+  if (now?.ready && now.can_check) probe(now, "check");   // 저장한 값이 맞는지 바로 확인한다
+});
+
+async function renew(c) {
+  S.checks.set(`${c.id}/refresh`, { busy: true });
+  drawChannels();
+  try { await call(`/api/channels/${c.id}/refresh`, {}); toast(`${c.label}: 토큰을 갱신했습니다`); } catch (e) { toast(`${c.label}: ${e.message}`, true); }
+  S.checks.delete(`${c.id}/refresh`);
+  await refresh();
+  const now = channelOf(c.id);
+  if (now?.ready && now.can_token) await probe(now, "token"); else drawChannels();
+}
+
+async function signIn(c) {
+  try { await call(`/api/channels/${c.id}/login`, {}); toast(`${c.label} 로그인 화면을 새 탭으로 엽니다`); } catch (e) { toast(e.message, true); }
+  await refresh();
+}
+
+const disconnect = (c) => ask({ title: `${c.label} 연결 해제`, ok: "저장된 값 지우기", tone: "danger",
+  body: [h("p", null, `.env 에서 ${c.label} 전용 값을 모두 지웁니다. 지운 값은 되살릴 수 없습니다.`), h("p", null, "이미 발급된 토큰은 만료될 때까지 유효합니다. 유출이 걱정되면 발급한 사이트에서도 폐기하세요.")],
+  submit: async () => { await call(`/api/channels/${c.id}/disconnect`, {}); S.checks.clear(); await refresh(); toast(`${c.label}: 저장된 값을 지웠습니다`); } });
+
+function loginResult(c) {
+  const l = c.login;
+  if (!l || !(l.running || l.error || l.result)) return null;
+  const r = l.result;
+  const note = r && [r.warning, r.note, r.next].filter(Boolean).join(". ");
+  return [h("p", { class: l.error || r?.warning ? "reason" : "fine", role: "status" }, l.running ? "로그인을 기다리는 중입니다. 탭이 열리지 않으면 어드민을 실행한 터미널에 나온 주소를 여세요. 5분이 지나면 취소됩니다."
+    : l.error ? `로그인 실패: ${l.error}` : `로그인 완료. 토큰을 저장했습니다. ${note}`),
+  !l.running && r?.boards?.length > 0 && h("ul", { class: "pick-list" }, r.boards.map((b) => h("li", null, h("b", null, b.name), " ", h("code", null, b.id))))];
+}
+
 function probeResult(c) {
   const chk = S.checks.get(`${c.id}/check`);
   const tok = S.checks.get(`${c.id}/token`);
   const dday = (d) => (d < 0 ? `만료됨 (${-d}일 지남)` : `만료 D-${d}`);
   return [
+    loginResult(c),
     chk && h("p", { class: chk.error ? "reason" : "fine", role: "status" }, chk.busy ? "연결 확인 중" : chk.error ? `연결 실패: ${chk.error}` : `연결됨. ${Object.entries(chk.account).map(([k, v]) => `${k}: ${v}`).join(", ")}`),
     tok && h("p", { class: tok.error || (tok.days !== null && tok.days <= 7 && !tok.busy) ? "reason" : "fine", role: "status" }, tok.busy ? "토큰 확인 중" : tok.error ? `토큰 확인 실패: ${tok.error}`
       : [tok.expires_at ? `${dday(tok.days)} (${when(tok.expires_at)})` : "만료 시각 없음", tok.note, tok.refreshable ? "자동 갱신 가능" : ""].filter(Boolean).join(". ")),
@@ -531,6 +605,10 @@ function channelRow(c) {
       h("div", { class: "row" },
         c.can_check && h("button", { type: "button", data: { act: `${c.id}/check` }, disabled: !c.ready || busy("check"), onclick: () => probe(c, "check") }, "연결 확인"),
         c.can_token && h("button", { type: "button", data: { act: `${c.id}/token` }, disabled: !c.ready || busy("token"), onclick: () => probe(c, "token") }, "토큰 만료 확인"),
+        c.can_refresh && h("button", { type: "button", data: { act: `${c.id}/refresh` }, disabled: !c.ready || busy("refresh"), onclick: () => renew(c) }, busy("refresh") ? "갱신 중" : "토큰 갱신"),
+        c.login && h("button", { type: "button", data: { act: `${c.id}/login` }, disabled: c.login.needs.length > 0 || c.login.running, title: c.login.needs.length ? `먼저 토큰 입력에서 ${c.login.needs.join(", ")} 를 넣으세요` : null, onclick: () => signIn(c) }, c.login.running ? "로그인 대기 중" : "로그인으로 발급"),
+        !c.manual && h("button", { type: "button", class: c.ready ? null : "primary", data: { act: `${c.id}/edit` }, onclick: () => editToken(c) }, "토큰 입력"),
+        !c.manual && c.env.some((k) => k.set && k.editable && !k.shared) && h("button", { type: "button", data: { act: `${c.id}/disconnect` }, onclick: () => disconnect(c) }, "연결 해제"),
         h("button", { type: "button", data: { act: `${c.id}/open` }, "aria-expanded": String(open), onclick: () => { S.openChannels[open ? "delete" : "add"](c.id); drawChannels(); } }, open ? "접기" : c.manual ? "게시 방법" : "설정 방법"))),
     probeResult(c),
     open && h("div", { class: "setup" },
@@ -548,9 +626,17 @@ function drawChannels() {
   const auto = S.data.channels.filter((c) => !c.manual);
   const manual = S.data.channels.filter((c) => c.manual);
   const block = (title, list, lead) => (list.length ? [h("h2", null, title), h("p", { class: "lead" }, lead), h("div", { class: "channels" }, list.map(channelRow))] : []);
-  const nodes = [...block("자동 게시 채널", auto, `${auto.length}개 중 ${auto.filter((c) => c.ready).length}개가 준비됐습니다. 키와 값을 tools/marketing/.env 에 한 줄씩 넣으면 몇 초 안에 반영됩니다. 값은 이 화면에 표시되지 않습니다.`),
+  const nodes = [...block("자동 게시 채널", auto, `${auto.length}개 중 ${auto.filter((c) => c.ready).length}개가 준비됐습니다. 토큰 입력을 눌러 값을 넣으면 바로 쓸 수 있습니다. 저장된 값은 화면에 표시되지 않습니다.`),
     ...block("직접 게시 채널", manual, "공개 API 가 없어 패키지를 만든 뒤 사람이 올립니다.")];
-  root.replaceChildren(...(nodes.length ? nodes : [h("div", { class: "empty" }, h("p", null, "등록된 채널이 없습니다."), h("p", null, "channels/ 폴더에 채널 모듈이 추가되면 서버를 다시 시작하세요."))]));
+  if (nodes.length) nodes.unshift(
+    !S.data.env_file.private && h("p", { class: "reason", role: "alert" }, "이 컴퓨터의 다른 사용자도 .env 파일을 읽을 수 있습니다. 여기서 값을 한 번 저장하거나 터미널에서 chmod 600 .env 를 실행하면 나만 읽을 수 있게 바뀝니다."),
+    h("div", { class: "row token-tools" }, h("button", { type: "button", data: { act: "all/token" }, disabled: !auto.some((c) => c.ready && c.can_token), onclick: probeAllTokens }, "모든 토큰 만료 확인")));
+  nodes.push(h("h2", null, "공용 설정"), h("div", { class: "channels" }, S.data.shared.map((g, i) => {
+    const set = g.env.filter((k) => k.set).length;
+    return h("section", { class: "channel", data: { ready: set === g.env.length ? "true" : "manual" } }, h("div", { class: "shared-head" }, h("h3", null, g.title), h("span", { class: "ready" }, `${g.env.length}개 중 ${set}개 설정됨`),
+      h("button", { type: "button", data: { act: `shared/${i}` }, onclick: () => askEnv(g.title.split(" (")[0], g.env) }, "값 입력")));
+  })));
+  root.replaceChildren(...(nodes.length ? nodes.filter(Boolean) : [h("div", { class: "empty" }, h("p", null, "등록된 채널이 없습니다."), h("p", null, "channels/ 폴더에 채널 모듈이 추가되면 서버를 다시 시작하세요."))]));
   if (act) root.querySelector(`[data-act="${CSS.escape(act)}"]`)?.focus({ preventScroll: true });
 }
 
@@ -575,8 +661,11 @@ function saveHash() {
 
 function readHash() {
   const q = new URLSearchParams(location.hash.slice(1));
+  const key = q.get("key");
+  if (key) sessionStorage.setItem("admin-key", key);
   S.view = Object.hasOwn(VIEWS, q.get("view")) ? q.get("view") : "posts";
   S.filter = Object.fromEntries(Object.entries(EMPTY_FILTER).map(([k, d]) => [k, q.get(k) ?? d]));
+  if (key) saveHash();   // 키를 주소창과 방문 기록에 남기지 않는다
 }
 
 function show(view) {
@@ -602,7 +691,7 @@ function start() {
   $("f-size").addEventListener("input", (e) => setSize(e.target.value));
   $("more").addEventListener("click", () => { S.limit += PAGE; render(true); });
   $("select-all").addEventListener("click", () => { visiblePosts().slice(0, S.limit).forEach((p) => S.selected.add(p.id)); syncChecks(); });
-  addEventListener("hashchange", () => { readHash(); render(true); });
+  addEventListener("hashchange", () => { readHash(); render(true); refresh(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
   $(`view-${S.view}`).hidden = false;
   if (S.view === "posts") { $("empty").hidden = false; $("empty").textContent = "불러오는 중"; }

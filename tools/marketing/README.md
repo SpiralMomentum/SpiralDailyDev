@@ -18,7 +18,12 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 ## 토큰 넣기
 
-1. `env.example` 에서 쓸 채널의 줄만 `.env` 로 옮기고 값을 채운다 (`.env` 는 gitignore). 발급 순서는 어드민의 채널 화면에 있다.
+어드민(`.venv/bin/python admin --open`)의 "채널·토큰" 화면에서 입력, 로그인 발급, 만료 확인, 갱신, 연결 해제를 모두 할 수 있다.
+값은 `.env`(gitignore, 권한 600)에만 저장되고 화면에는 설정 여부만 나온다. 어드민은 실행할 때 나온 주소로만 열리므로 그 주소를 공유하지 않는다.
+
+터미널에서 하려면:
+
+1. `env.example` 에서 쓸 채널의 줄만 `.env` 로 옮기고 값을 채운다.
 2. YouTube, X, LinkedIn, Pinterest 는 앱 ID/시크릿만 넣고 로그인하면 토큰이 저장된다: `.venv/bin/python hub login youtube`
 3. 연결 확인(읽기 전용): `.venv/bin/python hub check telegram`, 전체 현황: `hub channels`
 

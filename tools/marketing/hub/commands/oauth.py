@@ -51,7 +51,7 @@ class _Handler(BaseHTTPRequestHandler):
         kind, value = parse_callback(self.path, self.server.state)
         if kind != "ignore":
             self.server.result = (kind, value)
-        code, text = {"code": (200, "로그인을 받았습니다. 터미널로 돌아가 결과를 확인하세요."),
+        code, text = {"code": (200, "로그인을 받았습니다. 이 탭을 닫고 터미널이나 어드민에서 결과를 확인하세요."),
                       "denied": (400, "로그인이 취소되었습니다."), "ignore": (404, "잘못된 요청입니다.")}[kind]
         data = PAGE.format(text).encode()
         self.send_response(code)

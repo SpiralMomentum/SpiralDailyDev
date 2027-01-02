@@ -43,5 +43,6 @@ def save_env(values: Mapping[str, str], path: Path = ENV_FILE) -> None:
         tmp = path.with_name(path.name + ".tmp")
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as f:
+            os.fchmod(fd, 0o600)   # 이전에 남은 임시 파일의 권한을 물려받지 않게
             f.write(text)
         os.replace(tmp, path)
