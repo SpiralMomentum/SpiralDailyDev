@@ -125,6 +125,13 @@ class ShootTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 shoot.check_capture({**ok, "shots": shots})
 
+    def test_capture_stays_in_folder_and_site(self):
+        base = {"url": "https://a.com"}
+        for shot in ({"name": "../x"}, {"name": "a/b"}, {"name": "/tmp/x"}, {"name": "ok", "path": "file:///etc/passwd"},
+                     {"name": "ok", "path": "//b.com/"}, {"name": "ok", "path": "http://localhost:1/"}):
+            with self.assertRaises(ValueError, msg=shot):
+                shoot.check_capture({**base, "shots": [shot]})
+
     def test_links(self):
         hrefs = ["/a", "https://a.com/b?x=1", "https://other.com/c", "#top", "mailto:x@a.com", "/a", "/c", "/d"]
         self.assertEqual(shoot.pick_links("https://a.com/", hrefs), ["/a", "/b", "/c"])

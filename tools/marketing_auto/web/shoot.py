@@ -12,6 +12,7 @@ steps 는 적힌 순서대로 실행한다. 사이트에 글을 쓰거나 결제
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Mapping, Sequence
@@ -23,6 +24,8 @@ from marketing_auto.web.sites import PC_PREFIX, site_dir
 
 SETTLE_MS, TIMEOUT_MS, MAX_LINKS = 500, 20_000, 3
 STEPS = ("click", "wait", "js")
+MAX_TITLE = 30
+_NAME = re.compile(r"[a-z0-9][a-z0-9_]*")      # 파일 이름이 되므로 폴더를 벗어날 수 없는 글자만
 DEFAULT_COLOR = "#4F46E5"
 # 페이지가 쓰는 난수(Math.random, crypto.getRandomValues)를 seed 로 정해지는 수열로 바꾼다
 FIX_RANDOM = """(() => { let s = %d >>> 0;
@@ -52,6 +55,14 @@ def check_url(url: str) -> str:
     return url
 
 
+def page_url(base: str, path: str) -> str:
+    """찍을 주소. 다른 사이트나 file:// 처럼 내 컴퓨터를 가리키면 ValueError."""
+    url = check_url(urljoin(base, str(path)))
+    if urlsplit(url)[:2] != urlsplit(base)[:2]:
+        raise ValueError(f"capture.yaml: path 는 {base} 안의 경로여야 한다: {path!r}")
+    return url
+
+
 def check_capture(spec: Mapping) -> dict:
     """촬영 설정 검사. 문제가 있으면 ValueError."""
     check_url(str(spec.get("url", "")))
@@ -59,6 +70,11 @@ def check_capture(spec: Mapping) -> dict:
     names = [s.get("name") for s in shots]
     if not shots or not all(names) or len(set(names)) != len(names):
         raise ValueError("capture.yaml: shots 가 비었거나 name 이 없거나 겹친다")
+    unsafe = [n for n in names if not _NAME.fullmatch(str(n))]
+    if unsafe:
+        raise ValueError(f"capture.yaml: name 은 영문 소문자, 숫자, _ 만 쓴다: {unsafe}")
+    for s in shots:
+        page_url(spec["url"], s.get("path", "/"))
     bad = [step for s in shots for step in s.get("steps") or [] if len(step) != 1 or next(iter(step)) not in STEPS]
     if bad:
         raise ValueError(f"capture.yaml: 모르는 동작 {bad} (쓸 수 있는 것: {', '.join(STEPS)})")
@@ -83,7 +99,7 @@ def skeleton(site_id: str, url: str, title: str, color: str | None, links: Seque
     paths = [parts.path or "/", *links]
     names = ["home", *(f"page{i}" for i in range(1, len(paths)))]
     color = color if color and len(color) == 7 and color.startswith("#") else DEFAULT_COLOR
-    profile = {"id": site_id, "name": title or parts.netloc, "address": parts.netloc, "language": "ko", "register": "honorific",
+    profile = {"id": site_id, "name": " ".join(title.split())[:MAX_TITLE] or parts.netloc, "address": parts.netloc, "language": "ko", "register": "honorific",
                "font": "system_sd_gothic", "brand": {"primary": color, "accent": color},
                "screens": {n: {"shot": i} for i, n in enumerate(names)}}
     capture = {"url": f"{parts.scheme}://{parts.netloc}", "shots": [{"name": n, "path": p} for n, p in zip(names, paths)]}
@@ -171,7 +187,7 @@ def shoot(site_id: str, url: str | None, log: Callable[[str], None]) -> dict:
                 for i, shot in enumerate(spec["shots"]):
                     page = _page(browser, device, shot.get("seed", spec.get("seed")))
                     log(f"촬영: {device.prefix}{shot['name']}")
-                    _open(page, urljoin(spec["url"], shot.get("path", "/")))
+                    _open(page, page_url(spec["url"], shot.get("path", "/")))
                     for step in shot.get("steps") or []:
                         _step(page, step)
                     files[file_name(i, shot["name"], device)] = page.screenshot()
