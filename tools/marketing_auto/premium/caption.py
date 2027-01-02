@@ -45,11 +45,25 @@ def _block(d: ImageDraw.ImageDraw, text: str, spec: Mapping, family: str, plain_
     return top
 
 
+def _plain_mark(img: Image.Image, look: Mapping, font, mx: int, align: str, size: int) -> Image.Image:
+    """로고가 없는 서비스: 주소만 쓴다."""
+    w, h = img.size
+    y, out = round(h * look["mark_pct"] / 100), img.copy()
+    d = ImageDraw.Draw(out)
+    d.text((mx if align == "left" else w / 2, y + size / 2), look["name"], font=font, fill=hex_to_rgb(look["mark_color"]),
+           anchor="lm" if align == "left" else "mm")
+    if look.get("rule"):
+        d.line((0, y + size + 20, w, y + size + 20), fill=hex_to_rgb(look["rule"]), width=2)
+    return out
+
+
 def _mark(img: Image.Image, look: Mapping, ctx: Ctx, mx: int, align: str) -> Image.Image:
     """맨 위의 작은 앱 아이콘과 이름. rule 이면 아래에 네 장을 가로지르는 가는 줄을 둔다."""
     w, h = img.size
     size, gap = 46, 14
     font = load_font(look["mark_font"], 600, 29)
+    if not look.get("logo"):
+        return _plain_mark(img, look, font, mx, align, size)
     source = Image.open(ctx.assets_dir / look["logo"]).convert("RGBA")
     edge = round(source.width * 0.08)      # 아이콘 파일 가장자리의 빈 띠를 걷는다
     logo = source.crop((edge, edge, source.width - edge, source.height - edge)).resize((size, size), Image.LANCZOS)

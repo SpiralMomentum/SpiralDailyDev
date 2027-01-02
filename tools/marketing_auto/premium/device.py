@@ -223,6 +223,9 @@ def _numeral(canvas: Image.Image, look: Mapping, ctx: Ctx, top: int, t: Mapping)
 
 def render(canvas: Image.Image, layer: Mapping, ctx: Ctx) -> Image.Image:
     look, t = layer["look"], layer["look"]["tones"]
+    if look.get("web"):
+        from marketing_auto.web import browser      # browser 가 이 모듈의 그리기 함수를 쓰므로 여기서 부른다
+        return browser.render(canvas, layer, ctx)
     out = canvas.convert("RGBA")
     placed = _placed(canvas, layer, ctx.slide, ctx)
     if look.get("numeral") and placed:

@@ -4,9 +4,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Mapping, Sequence
 
-from marketing_auto.copygen.lint import lint_slides
+from marketing_auto.copygen.lint import lint_slides, web_errors
 from marketing_auto.copygen.prompt import SCHEMA, build_messages
 from marketing_auto.inputs import Fact, facts_numbers
+from marketing_auto.web.sites import is_web
 from marketing_auto.llm import Provider, extract_json
 
 MAX_ATTEMPTS = 3
@@ -31,6 +32,7 @@ def _check(text: str, app: Mapping, fact_nums: frozenset[int]) -> tuple[list[dic
         return None, ["slides 필드가 없거나 목록이 아님"]
     errs = lint_slides(slides, screens=app["screens"], facts_numbers=fact_nums,
                        app_name=app["name"], register=app["register"])
+    errs = errs or (web_errors(slides) if is_web(app) else [])
     return (None if errs else slides), errs
 
 

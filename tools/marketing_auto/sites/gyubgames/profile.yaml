@@ -1,0 +1,14 @@
+# 웹 서비스 프로필. 이름은 사이트에 지금 표시되는 제목 그대로다 (정식 이름은 정해지지 않았다, 2027-01-03).
+id: gyubgames
+name: "미니게임 포털"
+address: "gyubgames.com"        # 이미지 위쪽과 브라우저 주소창에 표시
+language: ko
+register: honorific
+font: system_sd_gothic
+brand: {primary: "#7C3AED", accent: "#7C3AED"}   # web/gyubgames globals.css 의 --accent. 로고는 아직 없다
+screens:
+  ice:    {shot: 0}
+  stroke: {shot: 1}
+  brain:  {shot: 2}
+  levels: {shot: 3}
+  home:   {shot: 4}

@@ -126,6 +126,16 @@ def _with_screens(slide: Mapping, front: str, back: str | None) -> dict:
     return {**base, "screen": front, **({"with": [back]} if back else {})}
 
 
+def _whole_pages(slides: Sequence[Mapping], app: Mapping, facts: Sequence[Fact]) -> tuple[dict, ...]:
+    """PC 화면 스타일: 화면을 자르지 않고 통째로 쓴다. 앞 장에서 쓰지 않은 화면을 먼저 고른다."""
+    names = {e["shot"]: n for n, e in reversed(list(app["screens"].items()))}
+    used: list[int] = []
+    for slide in slides:
+        choices = shot_choices(slide, app["screens"], facts)
+        used.append(next((c for c in choices if c not in used), choices[0]))
+    return tuple(_with_screens(s, names[c], None) for s, c in zip(slides, used))
+
+
 def normalize(slides: Sequence[Mapping], app: Mapping, facts: Sequence[Fact], shots: Sequence[Path],
               plain: Sequence[Path], style: Mapping, aspect: str = "1:1") -> tuple[tuple[dict, ...], dict, dict]:
     """(정리한 장들, 크롭을 더한 앱 프로필, 글자 크기를 맞춘 스타일). shots 는 초점 정보가 있는 원본, plain 은 strip_focus 사본."""
@@ -136,6 +146,8 @@ def normalize(slides: Sequence[Mapping], app: Mapping, facts: Sequence[Fact], sh
     style = {**style, "page": False, "settle_caption": True, "h_px": fit_size([s["headline"] for s in shaped], app["name"], width, size, app["font"])}
     if style.get("visual") != "screen":
         return tuple(shaped), dict(app), style
+    if (style.get("look") or {}).get("screen", {}).get("web"):
+        return _whole_pages(shaped, app, facts), dict(app), style
     screens = dict(app["screens"])
     sizes = [Image.open(p).size for p in plain]
     stacked = style.get("arrange") == "stack"

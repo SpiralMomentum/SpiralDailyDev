@@ -81,6 +81,36 @@ python3 tools/marketing_auto run --app daily_memo --only facts:premium_flow --on
 | `PretendardVariable.ttf` | https://github.com/orioncactus/pretendard | `Pretendard-LICENSE.txt` |
 | `Hahmlet.ttf` | https://github.com/google/fonts/tree/main/ofl/hahmlet | `Hahmlet-OFL.txt` |
 
+## 웹 서비스 (`web/`, `sites/`)
+
+앱 대신 웹사이트를 홍보할 때 쓴다. 휴대폰 크기 화면은 기존 스타일에 그대로 들어가고, PC 크기 화면은 `web_*` 스타일이 브라우저 창에 담는다.
+
+```bash
+python3 -m pip install -r tools/marketing_auto/requirements-web.txt   # 촬영할 때만 필요
+python3 tools/marketing_auto shoot --app my_site --url https://example.com   # 처음: 첫 화면과 같은 사이트의 링크 3개까지 촬영, 초안 작성
+python3 tools/marketing_auto shoot --app gyubgames                           # 다시 촬영 (capture.yaml 대로)
+python3 tools/marketing_auto run --app gyubgames --only facts:web_duo
+```
+
+새 사이트는 촬영한 뒤 `facts/<id>.yaml` 에 사실을 직접 적어야 카피를 만들 수 있다. `sites/<id>/profile.yaml` 의 이름, 색, 화면 이름도 확인한다.
+
+| 파일 | 내용 |
+|---|---|
+| `sites/<id>/profile.yaml` | 이름, 주소, 브랜드 색, 화면 이름. 로고는 없어도 되며 그때는 주소만 쓴다 |
+| `sites/<id>/capture.yaml` | 찍을 경로와 동작(`click`, `wait`, `js`), 난수 고정(`seed`), 잘리면 안 되는 부분(`focus`) |
+| `sites/<id>/shots/` | `<번호>_<이름>.png` 휴대폰 390x844, `pc_<번호>_<이름>.png` PC 1000x680 |
+
+| 스타일 | 모양 |
+|---|---|
+| `web_window` | 이어지는 물결 위에 브라우저 창 |
+| `web_duo` | 브랜드 색 바탕에 PC 와 휴대폰 |
+| `web_studio3d` | 네 장 모두 각도가 다른 두께 있는 창 |
+| `web_night` | 어두운 바탕에 PC 와 휴대폰 |
+
+- 기본 실행은 고급형 5종과 `web_*` 4종이다. 기존 15종은 `--only` 로 지목한다. `web_*` 는 앱에는 쓸 수 없다.
+- 9:16 은 모든 `web_*` 스타일이 PC 아래에 휴대폰을 함께 둔다. 휴대폰이 PC 내용을 20% 넘게 가리면 경고한다.
+- 웹 카피에는 '앱', '설치', '다운로드' 를 쓸 수 없다. 기존 카피가 없어 `compare` 는 지원하지 않는다.
+
 ## 설정
 
 기본값 < `tools/marketing_auto/.env` < 환경변수.
@@ -98,7 +128,7 @@ python3 tools/marketing_auto run --app daily_memo --only facts:premium_flow --on
 ```bash
 cd tools && python3 -m unittest discover -s marketing_auto/tests -t .   # 전체
 cd tools && python3 -m unittest marketing_auto.tests.test_config -v      # 하나만
-cd tools/marketing && python3 -m unittest discover -s tests              # 기존 렌더러
+cd tools/marketing && python3 -m unittest discover -s tests -t .         # 기존 렌더러
 ```
 
 `test_rules` 는 `python3 -m template ...` 을 하위 프로세스로 실행하므로, PyYAML 이 있는 인터프리터(활성화한 가상환경)가 PATH 맨 앞에 있어야 통과한다.

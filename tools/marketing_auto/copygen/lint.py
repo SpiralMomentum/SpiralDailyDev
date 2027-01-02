@@ -31,6 +31,8 @@ _DIGIT_RE = re.compile(r"\d+")
 _STRIP_RE = re.compile(r"[\[\]\s.,!?~…·:;\"'“”‘’()\-]+")
 
 
+WEB_BANNED = {"앱": r"(?<![가-힣])앱", "설치": "설치"}      # 낱말 -> 찾는 식
+
 def numbers_in(text: str) -> frozenset[int]:
     """본문에서 숫자(아라비아·고유어)를 정수 집합으로 뽑는다."""
     found = {int(m) for m in _DIGIT_RE.findall(text)}
@@ -68,6 +70,13 @@ def _leak_errors(i: int, text: str, screens: Mapping[str, Mapping]) -> list[str]
     names = [n for n in screens if re.search(rf"(?<![A-Za-z0-9_]){re.escape(n)}(?![A-Za-z0-9_])", text)]
     label = ["화면:"] if re.search(r"화면\s?:", text) else []
     return [f"slide[{i}]: 프롬프트의 화면 이름 '{w}' 를 문구에 쓰지 않는다" for w in [*label, *names]]
+
+
+def web_errors(slides: Sequence[Mapping]) -> list[str]:
+    """웹 서비스 카피에 앱 전용 낱말이 있는가."""
+    found = [(i, w) for i, s in enumerate(slides) for w, p in WEB_BANNED.items()
+             if re.search(p, f"{s.get('headline') or ''} {s.get('body') or ''}")]
+    return [f"{i}번 장: 웹사이트이므로 '{w}' 은 쓰지 않는다" for i, w in found]
 
 
 def _as_list(value) -> list[str]:
